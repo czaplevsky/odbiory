@@ -1,7 +1,7 @@
-import { zapis, pozaGranica, liczba } from './checklist.js';
+import { zapis, pozaGranica, liczba, czesc } from './checklist.js';
 
 /** Ten sam numer co w __wersja.json. Przy każdej publikacji podnieś oba. */
-export const WERSJA = '6';
+export const WERSJA = '7';
 
 export const e = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -48,6 +48,9 @@ export function sprawdzPrzerwane() {
 }
 
 export const numer = (odbior, u) => `${odbior.nr}${odbior.sufiks || ''}/${u.nr}`;
+
+/** Balkon nie ma pokoju, reszta musi go mieć. */
+export const bezPokoju = (s, u) => !czesc(u.czesc)?.bezPokoi && s.odbior.pokoje.length > 0 && !s.odbior.pokoje.some((p) => p.id === u.pokoj);
 
 /** „Salon, okno 1, lewe skrzydło” */
 export function gdzie(odbior, u) {

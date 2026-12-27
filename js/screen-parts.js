@@ -1,6 +1,6 @@
 // Lista części mieszkania, jedna część z punktami i „Sprawdź i wyślij”.
 import { CZESCI, czesc, liczba, zapis, granice, wPokojach, dziwny } from './checklist.js';
-import { e, ikona, naglowek, napis, numer, gdzie, odmiana, trwaDodawanie } from './util.js';
+import { e, ikona, naglowek, napis, numer, gdzie, odmiana, trwaDodawanie, bezPokoju } from './util.js';
 import { zmierzone } from './screen-inspection.js';
 import * as db from './db.js';
 import * as paczka from './package.js';
@@ -40,7 +40,7 @@ function wpis(s, u, gwiazdka) {
   const g = gdzie(o, u), zd = zdjecia.filter((z) => z.usterka === u.id), w = String(u.wynik ?? '').trim();
   const pod = [w ? `${liczba(w) !== null ? zapis(w) : e(w)} ${u.jednostka || ''}`.trim() + (u.granica ? `, granica ${zapis(u.granica.v)} ${u.granica.j}` : '') : '',
     zd.length ? `${zd.length > 1 ? 'zdjęcia' : 'zdjęcie'} ${zd.map((z) => z.litera).join(', ')}` : 'bez zdjęcia', u.protokol ? '' : 'poza protokołem'].filter(Boolean).join(' · ');
-  return `<li><button class="wpis" data-act="usterka" data-id="${u.id}"><span class="nr">${numer(o, u)}</span><span><b>${u.nazwa?.trim() ? e(g ? `${g}: ${mala(u.nazwa.trim())}` : u.nazwa.trim()) : `${e(g)} <span class="brak">wpisz nazwę</span>`}</b><small>${pod}</small></span></button>
+  return `<li><button class="wpis" data-act="usterka" data-id="${u.id}"><span class="nr">${numer(o, u)}</span><span><b>${u.nazwa?.trim() ? e(g ? `${g}: ${mala(u.nazwa.trim())}` : u.nazwa.trim()) : `${e(g)} <span class="brak">wpisz nazwę</span>`}${bezPokoju(s, u) ? ' <span class="brak">wybierz pokój</span>' : ''}</b><small>${pod}</small></span></button>
   ${gwiazdka ? `<button class="gw" data-act="gwiazdka" data-id="${u.id}" aria-pressed="${u.gwiazdka}" aria-label="Najważniejsza ${numer(o, u)}">${ikona('gwiazdka')}</button>` : ''}</li>`;
 }
 
@@ -72,18 +72,19 @@ export function sprawdz(s) {
   const dziwne = s.usterki.filter((u) => liczba(u.wynik) !== null && dziwny(u.granica, liczba(u.wynik)));
   if (przyZmianie !== db.zmian) gotowa = null; // coś się zmieniło po przygotowaniu
   const { odbior: o, usterki } = s, doP = usterki.filter((u) => u.protokol).length;
-  const pkt = CZESCI.flatMap((c) => c.punkty), puste = pkt.filter((p) => !stanPunktu(s, p)).length, niepelne = CZESCI.filter((c) => ilePustych(s, c));
+  const pkt = CZESCI.flatMap((c) => c.punkty), puste = pkt.filter((p) => !stanPunktu(s, p)).length;
   const bezPowodu = pkt.filter((p) => o.punkty?.[p.id]?.s === 'nie' && !o.punkty[p.id].powod?.trim()).length;
   const braki = [[!o.klient?.imie?.trim(), 'klienta'], [!o.adres?.trim(), 'adresu'], [!o.data, 'daty'], [!String(o.metraz || '').trim(), 'metrażu'], [!o.obecni?.trim(), 'obecnych'], [!o.prowadzil?.trim(), 'prowadzącego'],
     [o.termo?.stan === 'tak' && (!o.temp?.wew?.trim() || !o.temp?.zew?.trim()), 'temperatur do termowizji'], [!o.termo?.stan, 'termowizji']].filter(([b]) => b).map(([, t]) => t);
-  const bezNazwy = usterki.some((u) => !u.nazwa?.trim());
+  const zla = usterki.find((u) => !u.nazwa?.trim() || bezPokoju(s, u)), brak = zla ? `Usterka ${numer(o, zla)} nie ma ${zla.nazwa?.trim() ? 'pokoju' : 'nazwy'}. Uzupełnij ją najpierw.` : '';
   return naglowek('Sprawdź i wyślij', `Odbiór ${o.nr}${o.sufiks || ''}, do protokołu: ${doP} z ${usterki.length}`, true)
     + `<main class="tresc">${usterki.length ? `<ul class="wpisy">${usterki.map((u) => wpis(s, u, true)).join('')}</ul><p class="uwaga">Gwiazdka daje usterkę na początek raportu. Możesz dać najwyżej trzy.</p>` : '<p class="pusto">Nie ma żadnych usterek.</p>'}
-    ${puste ? `<p class="uwaga"><b>${odmiana(puste, 'punkt', 'punkty', 'punktów')} z listy bez wyniku.</b> Dotknij, żeby uzupełnić. Co zostanie puste, raport poda jako niesprawdzone.</p><ul class="czesci">${niepelne.map((c) => wiersz('czesc', c.nazwa, stanCzesci(s, c), 0, c.id)).join('')}</ul>` : ''}
+    ${puste ? `<p class="uwaga"><b>${odmiana(puste, 'punkt', 'punkty', 'punktów')} z listy bez wyniku.</b> Dotknij, żeby uzupełnić. Co zostanie puste, raport poda jako niesprawdzone.</p>` : '<p class="uwaga"><b>Wszystkie punkty z listy mają wynik.</b></p>'}
+    <ul class="czesci">${CZESCI.map((c) => wiersz('czesc', c.nazwa, stanCzesci(s, c), 0, c.id)).join('')}</ul>
     ${dziwne.length ? `<p class="uwaga"><b>Sprawdź wynik pomiaru:</b> ${dziwne.map((u) => `${numer(o, u)} ma ${zapis(liczba(u.wynik))} ${e(u.jednostka)}`).join(', ')}. To wygląda na złą jednostkę.</p>` : ''}
     ${bezPowodu ? `<p class="uwaga"><b>${odmiana(bezPowodu, 'punkt', 'punkty', 'punktów')} „nie sprawdzono” bez powodu.</b></p>` : ''}
     ${braki.length ? `<p class="uwaga"><b>Brakuje:</b> ${braki.join(', ')}. W raporcie będzie „nie zapisano”.</p>` : ''}</main>
-  <footer class="dolne"><button class="btn ${gotowa ? 'y' : 'o'}" id="paczka" data-act="${gotowa ? 'oddaj-paczke' : 'paczka'}"${bezNazwy ? ' data-brak="1"' : ''}>${gotowa ? `Zapisz plik, ${zapis(Math.max(0.1, gotowa.size / 1e6).toFixed(1))} MB` : 'Zapisz paczkę'}</button><button class="btn z" data-act="wyslij"${bezNazwy ? ' data-brak="1"' : ''}>Wyślij (atrapa)</button></footer>`;
+  <footer class="dolne"><button class="btn ${gotowa ? 'y' : 'o'}" id="paczka" data-act="${gotowa ? 'oddaj-paczke' : 'paczka'}"${brak ? ` data-brak="${e(brak)}"` : ''}>${gotowa ? `Zapisz plik, ${zapis(Math.max(0.1, gotowa.size / 1e6).toFixed(1))} MB` : 'Zapisz paczkę'}</button><button class="btn z" data-act="wyslij"${brak ? ` data-brak="${e(brak)}"` : ''}>Wyślij (atrapa)</button></footer>`;
 }
 
 export async function zapiszPowod(s, el) {
@@ -92,7 +93,6 @@ export async function zapiszPowod(s, el) {
   Object.assign(s.odbior, await db.zmienOdbior(s.odbior.id, (o) => { o.punkty[el.dataset.powod].powod = v; }));
 }
 
-const BRAK = 'Jedna z usterek nie ma nazwy. Dopisz ją najpierw.';
 const punktAkcja = (stan) => async (s, el) => {
   const p = czesc(s.trasa().id).punkty.find((x) => x.id === el.dataset.id);
   if (stan === 'ok' && stanPunktu(s, p) === 'usterka') return napis('Ten punkt ma usterkę. Najpierw ją usuń.');
@@ -115,7 +115,7 @@ export const akcje = {
     return s.odswiez();
   },
   async paczka(s, el) {
-    if (el.dataset.brak) return napis(BRAK);
+    if (el.dataset.brak) return napis(el.dataset.brak);
     if (trwaDodawanie()) return napis('Zdjęcia jeszcze się dodają. Poczekaj chwilę.');
     el.textContent = 'Przygotowuję';
     przyZmianie = db.zmian;
@@ -128,5 +128,5 @@ export const akcje = {
     try { if (await paczka.oddaj(p)) napis(`Przekazane do zapisu: ${p.name}`); } catch (b) { console.error(b); napis('Nie udało się zapisać pliku. Spróbuj jeszcze raz.'); }
     return null;
   },
-  wyslij: (_, el) => napis(el.dataset.brak ? BRAK : 'To atrapa. Nic nie wyszło z telefonu, wysyłka powstanie w etapie 2.'),
+  wyslij: (_, el) => napis(el.dataset.brak || 'To atrapa. Nic nie wyszło z telefonu, wysyłka powstanie w etapie 2.'),
 };

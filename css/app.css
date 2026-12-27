@@ -143,3 +143,4 @@ input[type=date].pole,input[type=time].pole{min-width:0;height:50px}
 .rzut i.on{outline:3px solid var(--zolty)}
 .wersja{padding-top:18px;font-size:14px;color:var(--szary)}
 .chip.minus{flex:none;text-align:center;width:44px;min-width:44px;padding:0;font-size:22px}
+.et.wybierz{display:inline-block;background:var(--zolty);color:var(--czern);font-weight:600;padding:2px 8px;border-radius:5px;margin-bottom:8px}

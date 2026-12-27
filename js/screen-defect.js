@@ -1,7 +1,7 @@
 // Usterka: miejsce, nazwa, zdjęcia, pomiar. Zapis idzie od razu po każdej zmianie,
 // numer powstaje przy pierwszej treści, więc pusty formularz nic po sobie nie zostawia.
 import { czesc, punkt, granice, liczba, pozaGranica, niejasne, gotowyTytul, dziwny } from './checklist.js';
-import { e, ikona, naglowek, napis, dodaje, schowaj, numer, gdzie, skala, trwaDodawanie } from './util.js';
+import { e, ikona, naglowek, napis, dodaje, schowaj, numer, gdzie, skala, trwaDodawanie, bezPokoju } from './util.js';
 import * as db from './db.js';
 import * as foto from './photos.js';
 
@@ -19,7 +19,7 @@ export function otworz(s, trasa) {
   const u = trasa.id && s.usterki.find((x) => x.id === trasa.id), odbior = s.odbior.id;
   if (u) { f = { odbior, u: { ...u }, czesc: u.czesc, pomiar: Boolean(u.punkt || u.wynik), wiecej: Boolean(u.opis) }; return; }
   const c = czesc(trasa.czesc), ost = trasa.wzor || {};
-  const pokoj = c.bezPokoi ? '' : (s.odbior.pokoje.find((p) => p.id === ost.pokoj) || s.odbior.pokoje[0])?.id || '';
+  const pokoj = c.bezPokoi ? '' : (s.odbior.pokoje.find((p) => p.id === ost.pokoj) || (s.odbior.pokoje.length === 1 && s.odbior.pokoje[0]))?.id || ''; // nie zgadujemy, bo zły pokój trafia do protokołu
   const zp = ost.zPunktu ? punkt(ost.zPunktu) : null;
   f = { odbior, u: { zPunktu: ost.zPunktu || '', nazwa: zp?.n[0] || '', czesc: c.id, pokoj, sztuka: ost.sztuka || (c.okna ? 'okno 1' : ''), protokol: true, gwiazdka: false }, czesc: c.id, pomiar: false, wiecej: false };
   if (doMierzenia(zp)) { f.pomiar = true; f.u.punkt = doMierzenia(zp); f.u.wariant = zp.g ? domyslny(s, zp.id) : null; Object.assign(f.u, ustawGranice(s)); }
@@ -57,7 +57,7 @@ function sztuki(s) {
 function miejsceHtml(s) {
   const c = czesc(f.czesc), sz = sztuki(s);
   const lista = f.u.sztuka && !sz.includes(f.u.sztuka) ? [...sz, f.u.sztuka] : sz;
-  return `${c.bezPokoi ? '' : `<div class="chipy">${s.odbior.pokoje.map((p) => chip('pokoj', p.id, p.nazwa, p.id === f.u.pokoj)).join('')}</div>`}
+  return `${c.bezPokoi ? '' : `${bezPokoju(s, f.u) ? '<span class="et wybierz">Wybierz pokój</span>' : ''}<div class="chipy">${s.odbior.pokoje.map((p) => chip('pokoj', p.id, p.nazwa, p.id === f.u.pokoj)).join('')}</div>`}
   ${lista.length ? `<div class="chipy" style="margin-top:${c.bezPokoi ? 0 : 10}px">${lista.map((x) => chip('sztuka', x, x, x === f.u.sztuka)).join('')}${c.okna ? '<button class="chip plus" data-act="okno-plus" aria-label="Dodaj okno w tym pokoju">+</button>' : ''}</div>` : ''}`;
 }
 
@@ -199,12 +199,8 @@ async function zamknij(s, dalej) {
   if (document.activeElement?.dataset?.pole) document.activeElement.blur();
   await kolejka;
   await s.wczytaj();
-  const { u } = f, n = (u.nazwa || '').trim();
-  if (!n) {
-    const el = document.getElementById('nazwa');
-    el.classList.add('zle'); el.focus();
-    return napis('Wpisz, co jest nie tak.');
-  }
+  const { u } = f;
+  if (czegosBrakuje(s)) return null;
   const klucz = (x) => `${gdzie(s.odbior, x)}|${(x.nazwa || '').trim()}`.toLowerCase();
   const blizniak = s.usterki.find((x) => x.id !== u.id && klucz(x) === klucz(u));
   if (blizniak) {
@@ -218,16 +214,22 @@ async function zamknij(s, dalej) {
   return s.zamien({ e: 'usterka', czesc: f.czesc, wzor: { pokoj: u.pokoj, sztuka: u.sztuka, zPunktu: u.zPunktu } });
 }
 
+/** Zatrzymuje, gdy brakuje pokoju albo tytułu. */
+function czegosBrakuje(s) {
+  if (bezPokoju(s, f.u)) { document.querySelector('.tresc').scrollTop = 0; napis('Wybierz pokój.'); return true; }
+  if ((f.u.nazwa || '').trim()) return false;
+  const el = document.getElementById('nazwa');
+  el.classList.add('zle'); el.focus();
+  napis('Wpisz, co jest nie tak.');
+  return true;
+}
+
 /** Rzut potrzebuje numeru, więc najpierw usterka musi być zapisana. */
 async function pokazNaRzucie(s) {
   if (trwaDodawanie()) return napis('Zdjęcia jeszcze się dodają. Poczekaj chwilę.');
   if (document.activeElement?.dataset?.pole) document.activeElement.blur();
   await kolejka;
-  if (!(f.u.nazwa || '').trim()) {
-    const el = document.getElementById('nazwa');
-    el.classList.add('zle'); el.focus();
-    return napis('Wpisz, co jest nie tak.');
-  }
+  if (czegosBrakuje(s)) return null;
   if (!f.u.id) await zapisz(s, {});
   await s.wczytaj();
   return s.idz({ e: 'rzut', u: f.u.id });
@@ -259,6 +261,7 @@ export const akcje = {
     await s.wczytaj();
   },
   async 'okno-plus'(s) {
+    if (!f.u.pokoj) return napis('Najpierw wybierz pokój.');
     let ile;
     await db.zmienOdbior(s.odbior.id, (o) => { const p = o.pokoje.find((x) => x.id === f.u.pokoj); p.okna = (p.okna || 1) + 1; ile = p.okna; });
     await s.wczytaj();
