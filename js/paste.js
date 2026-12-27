@@ -60,7 +60,12 @@ export function rozbierz(tekst) {
   for (let l of tekst.split(/\r?\n/)) {
     l = l.replace(/^[\s>*•-]+/, '').trim();
     if (!l) continue;
-    const m = l.match(/^([^:]{2,60}):\s*(.*)$/), klucz = m && ETYKIETY.find(([, r]) => r.test(m[1].trim()))?.[0];
+    const etykieta = (x) => x && ETYKIETY.find(([, r]) => r.test(x[1].trim()))?.[0];
+    let m = l.match(/^([^:]{1,59}[^:\d]):\s*(.*)$/), klucz = etykieta(m);
+    if (!klucz) { // dwukropek po cyfrze to godzina, nie etykieta; „Telefon - 600…” i „tel 600…”, tylko gdy przed kreską stoi znana etykieta
+      const bez = l.match(/^(.{2,60}?)\s*[-–—=]\s+(.+)$/) || l.match(/^(tel\.?|telefon|kom[oó]rka|e-?mail|termin(?: odbioru)?|data(?: odbioru)?(?!\s+(?:urodz|umowy|podpis|wyda)))\s+(\S.*)$/i);
+      if (etykieta(bez)) { m = bez; klucz = etykieta(bez); }
+    }
     if (klucz) {
       czeka = null;
       if (!m[2]) czeka = w[klucz] ? null : klucz;
