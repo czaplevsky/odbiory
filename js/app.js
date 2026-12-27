@@ -5,7 +5,7 @@ import * as foto from './photos.js';
 import * as czesci from './screen-parts.js';
 import * as usterka from './screen-defect.js';
 import * as odbior from './screen-inspection.js';
-import { napis, pilnujEkranu, sprawdzPrzerwane } from './util.js';
+import { napis, pilnujEkranu, sprawdzPrzerwane, trwaDodawanie, WERSJA } from './util.js';
 
 const KLUCZ = 'okiemczapli.trasa';
 const app = document.getElementById('app');
@@ -85,6 +85,19 @@ app.addEventListener('change', (z) => {
 });
 app.addEventListener('keydown', (z) => { if (z.key === 'Enter' && z.target.matches('input.pole, #nazwa')) { z.preventDefault(); z.target.blur(); } });
 
+/** iPhone trzyma otwartą aplikację całymi dniami, więc sama się nie odświeży. Przeładowujemy tylko na ekranach,
+ * gdzie nic nie jest wpisywane, i tylko raz na daną wersję, żeby słaby zasięg nie zrobił z tego pętli. */
+async function nowaWersja() {
+  try {
+    const { wersja } = await (await fetch(`./__wersja.json?${Date.now()}`, { cache: 'no-store' })).json();
+    if (wersja === WERSJA || sessionStorage.getItem('okiemczapli.wersja') === wersja) return;
+    if (!['odbiory', 'lista'].includes(s.trasa().e) || trwaDodawanie()) return;
+    sessionStorage.setItem('okiemczapli.wersja', wersja);
+    location.reload();
+  } catch { /* bez internetu zostaje ta, która jest */ }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) nowaWersja(); });
+
 async function start() {
   pilnujEkranu();
   navigator.serviceWorker?.register('./sw.js').then(() => navigator.serviceWorker.ready).then((r) => r.active?.postMessage('uzupelnij')).catch((b) => console.warn('Bez pracy offline', b));
@@ -97,5 +110,6 @@ async function start() {
   if (stos[0]?.e !== 'odbiory') stos.unshift({ e: 'odbiory' });
   await rysuj();
   sprawdzPrzerwane();
+  nowaWersja();
 }
 start().catch(zle);

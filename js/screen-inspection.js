@@ -1,6 +1,6 @@
 // Odbiory, dane klienta i mieszkania, wejście, pomiary pokoi, rzut. Każde pole zapisuje się od razu.
 import { CZESCI, liczba, zapis, przelicz, zUsterek } from './checklist.js';
-import { e, ikona, naglowek, napis, dodaje, schowaj, odmiana } from './util.js';
+import { e, ikona, naglowek, napis, dodaje, schowaj, odmiana, WERSJA } from './util.js';
 import { WZOR, rozbierz } from './paste.js';
 import * as db from './db.js';
 import * as foto from './photos.js';
@@ -17,7 +17,7 @@ function ustaw(o, sciezka, v) {
 
 export async function odbiory() {
   const l = (await db.odbiory()).filter((o) => !o.usuniety).sort((a, b) => b.nr - a.nr);
-  return naglowek('Odbiory', l.length ? odmiana(l.length, 'odbiór', 'odbiory', 'odbiorów') : 'Okiem Czapli') + `<main class="tresc">${l.length ? `<ul class="wpisy">${l.map((o) => `<li><button class="wpis" data-act="otworz-odbior" data-id="${o.id}"><span class="nr">${o.nr}${e(o.sufiks)}</span><span><b>${e(o.adres || 'Bez adresu')}</b><small>${e([dataPl(o.data), o.klient?.imie].filter(Boolean).join(', ') || 'bez terminu')}</small></span></button></li>`).join('')}</ul>` : '<p class="pusto">Nie ma jeszcze żadnego odbioru.</p>'}</main>
+  return naglowek('Odbiory', l.length ? odmiana(l.length, 'odbiór', 'odbiory', 'odbiorów') : 'Okiem Czapli') + `<main class="tresc">${l.length ? `<ul class="wpisy">${l.map((o) => `<li><button class="wpis" data-act="otworz-odbior" data-id="${o.id}"><span class="nr">${o.nr}${e(o.sufiks)}</span><span><b>${e(o.adres || 'Bez adresu')}</b><small>${e([dataPl(o.data), o.klient?.imie].filter(Boolean).join(', ') || 'bez terminu')}</small></span></button></li>`).join('')}</ul>` : '<p class="pusto">Nie ma jeszcze żadnego odbioru.</p>'}<p class="wersja">Wersja ${WERSJA}</p></main>
   <footer class="dolne"><button class="btn y" data-act="nowy">Nowy odbiór</button></footer>`;
 }
 

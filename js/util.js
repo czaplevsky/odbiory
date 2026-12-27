@@ -1,5 +1,8 @@
 import { zapis, pozaGranica, liczba } from './checklist.js';
 
+/** Ten sam numer co w __wersja.json. Przy każdej publikacji podnieś oba. */
+export const WERSJA = '4';
+
 export const e = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const IK = {
