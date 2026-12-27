@@ -1,5 +1,5 @@
 // Lista części mieszkania, jedna część z punktami i „Sprawdź i wyślij”.
-import { CZESCI, czesc, liczba, zapis, granice, wPokojach } from './checklist.js';
+import { CZESCI, czesc, liczba, zapis, granice, wPokojach, dziwny } from './checklist.js';
 import { e, ikona, naglowek, napis, numer, gdzie, odmiana, trwaDodawanie } from './util.js';
 import { zmierzone } from './screen-inspection.js';
 import * as db from './db.js';
@@ -69,6 +69,7 @@ let gotowa = null, przyZmianie = -1; // paczka czeka na drugie dotknięcie, bo i
 export const zapomnijPaczke = () => { gotowa = null; };
 
 export function sprawdz(s) {
+  const dziwne = s.usterki.filter((u) => liczba(u.wynik) !== null && dziwny(u.granica, liczba(u.wynik)));
   if (przyZmianie !== db.zmian) gotowa = null; // coś się zmieniło po przygotowaniu
   const { odbior: o, usterki } = s, doP = usterki.filter((u) => u.protokol).length;
   const pkt = CZESCI.flatMap((c) => c.punkty), puste = pkt.filter((p) => !stanPunktu(s, p)).length, niepelne = CZESCI.filter((c) => ilePustych(s, c));
@@ -79,6 +80,7 @@ export function sprawdz(s) {
   return naglowek('Sprawdź i wyślij', `Odbiór ${o.nr}${o.sufiks || ''}, do protokołu: ${doP} z ${usterki.length}`, true)
     + `<main class="tresc">${usterki.length ? `<ul class="wpisy">${usterki.map((u) => wpis(s, u, true)).join('')}</ul><p class="uwaga">Gwiazdka daje usterkę na początek raportu. Możesz dać najwyżej trzy.</p>` : '<p class="pusto">Nie ma żadnych usterek.</p>'}
     ${puste ? `<p class="uwaga"><b>${odmiana(puste, 'punkt', 'punkty', 'punktów')} z listy bez wyniku.</b> Dotknij, żeby uzupełnić. Co zostanie puste, raport poda jako niesprawdzone.</p><ul class="czesci">${niepelne.map((c) => wiersz('czesc', c.nazwa, stanCzesci(s, c), 0, c.id)).join('')}</ul>` : ''}
+    ${dziwne.length ? `<p class="uwaga"><b>Sprawdź wynik pomiaru:</b> ${dziwne.map((u) => `${numer(o, u)} ma ${zapis(liczba(u.wynik))} ${e(u.jednostka)}`).join(', ')}. To wygląda na złą jednostkę.</p>` : ''}
     ${bezPowodu ? `<p class="uwaga"><b>${odmiana(bezPowodu, 'punkt', 'punkty', 'punktów')} „nie sprawdzono” bez powodu.</b></p>` : ''}
     ${braki.length ? `<p class="uwaga"><b>Brakuje:</b> ${braki.join(', ')}. W raporcie będzie „nie zapisano”.</p>` : ''}</main>
   <footer class="dolne"><button class="btn ${gotowa ? 'y' : 'o'}" id="paczka" data-act="${gotowa ? 'oddaj-paczke' : 'paczka'}"${bezNazwy ? ' data-brak="1"' : ''}>${gotowa ? `Zapisz plik, ${zapis(Math.max(0.1, gotowa.size / 1e6).toFixed(1))} MB` : 'Zapisz paczkę'}</button><button class="btn z" data-act="wyslij"${bezNazwy ? ' data-brak="1"' : ''}>Wyślij (atrapa)</button></footer>`;

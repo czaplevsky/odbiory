@@ -8,6 +8,8 @@ const PN_SZYBY = 'PN-EN 1279-1:2018';
 const ITB_OKNA = 'instrukcja ITB 421/2006';
 const MONTAZ = 'instrukcja montażu okien';
 const WT = 'Warunki Techniczne';
+const DRZWI = 'typowe wymiary producentów drzwi';
+// Taśmą mierzy się w centymetrach, więc drzwi, parapet i balustrada są w cm (w przepisie w metrach). Dalmierz pokazuje metry.
 
 const max = (v, j, t, z, tynk) => ({ typ: 'max', v, j, t, z, tynk });
 const min = (v, j, t, z) => ({ typ: 'min', v, j, t, z });
@@ -20,7 +22,7 @@ export const CZESCI = [
     { id: 'grzejniki-liczba', t: 'Grzejniki, podejścia wody i kanalizacji: liczba i miejsce', n: ['Grzejniki lub podejścia niezgodne z umową', 'Brak grzejnika', 'Brak podejścia wody', 'Brak podejścia kanalizacji'] },
     { id: 'okna-typ', t: 'Okna, drzwi, parapety: typ i kolor jak w standardzie', n: ['Element niezgodny ze standardem', 'Inny typ okna', 'Inny typ drzwi', 'Inny parapet', 'Inny kolor'] },
     { id: 'wymiary', t: 'Wymiary pokoi dalmierzem', n: ['Wymiary pokoju niezgodne z umową'], h: 'Metraż podawaj jako orientacyjny.' },
-    { id: 'wysokosc', t: 'Wysokość pokoju', n: ['Za niski pokój'], przyrzad: 'dalmierz', g: [min(2.5, 'm', 'wysokość pokoju', WT)] },
+    { id: 'wysokosc', t: 'Wysokość pokoju', n: ['Za niski pokój'], h: 'Od gotowej podłogi. Przy gołej wylewce odejmij grubość podłogi.', przyrzad: 'dalmierz', g: [min(2.5, 'm', 'wysokość pokoju', WT)] },
   ] },
   { id: 'okna', nazwa: 'Okna', okna: true, punkty: [
     { id: 'szyba-rysy', t: 'Rysy na szybie', n: ['Rysa na szybie', 'Kilka rys na szybie', 'Zabrudzona szyba'], h: 'Z 3 m, w rozproszonym świetle, na wprost. Rysy włosowe do 0,15 mm szerokości się nie liczą.', przyrzad: 'taśma', g: [
@@ -31,7 +33,7 @@ export const CZESCI = [
     { id: 'skrzydla', t: 'Każde skrzydło otwarte, uchylone, zamknięte: nie ociera, nie opada', n: ['Skrzydło działa nieprawidłowo', 'Skrzydło ociera o ramę', 'Skrzydło opada', 'Skrzydło się nie domyka'] },
     { id: 'uszczelki', t: 'Uszczelki całe, okucia kompletne, ramy bez rys i zaprawy', n: ['Uszkodzone okno', 'Uszkodzona uszczelka', 'Niekompletne okucia', 'Rysa na ramie', 'Zaprawa na ramie'] },
     { id: 'parapety', t: 'Parapety: rysy, pęknięcia, mocowanie', n: ['Uszkodzony parapet', 'Rysa na parapecie', 'Pęknięty parapet', 'Luźny parapet'] },
-    { id: 'parapet-wysokosc', t: 'Górna krawędź parapetu od podłogi', n: ['Za niski parapet'], h: 'Są wyjątki: przyziemie, loggia, taras, balustrada, stałe szklenie.', przyrzad: 'taśma', g: [min(0.85, 'm', 'do 25 m nad terenem', WT), min(1.1, 'm', 'powyżej 25 m nad terenem', WT)] },
+    { id: 'parapet-wysokosc', t: 'Górna krawędź parapetu od podłogi', n: ['Za niski parapet'], h: 'Od gotowej podłogi. Są wyjątki: przyziemie, loggia, taras, balustrada, stałe szklenie.', przyrzad: 'taśma', g: [min(85, 'cm', 'do 25 m nad terenem', WT), min(110, 'cm', 'powyżej 25 m nad terenem', WT)] },
   ] },
   { id: 'sciany', nazwa: 'Ściany i sufity', sztuki: ['ściana z oknem', 'naprzeciw okna', 'lewa ściana', 'prawa ściana', 'sufit'], wskazowka: 'Lewa i prawa, gdy patrzysz na okno.', punkty: [
     { id: 'sciana-rownosc', t: 'Równość ściany łatą 2 m', n: ['Nierówna ściana'], h: 'W kilku kierunkach, najwyżej 3 takie miejsca na długości łaty.', przyrzad: 'łata 2 m, szczelinomierz', g: [
@@ -52,10 +54,12 @@ export const CZESCI = [
     { id: 'wylewka', t: 'Pęknięcia, pylenie, głuche miejsca, dylatacja przy ścianach', n: ['Uszkodzona wylewka', 'Pęknięcie wylewki', 'Wylewka pyli', 'Głuche miejsce w wylewce', 'Brak dylatacji przy ścianie'] },
     { id: 'przejscia', t: 'Przejście między pokojami i próg balkonowy: różnica poziomów zmierzona', n: ['Różnica poziomów w przejściu', 'Różnica poziomów przy progu balkonu'] },
   ] },
-  { id: 'drzwi', nazwa: 'Drzwi', sztuki: ['drzwi wejściowe', 'drzwi do pokoju'], punkty: [
-    { id: 'drzwi-wejsciowe', t: 'Wejściowe w świetle ościeżnicy', n: ['Wymiar drzwi wejściowych poza granicą', 'Za wąskie drzwi', 'Za niskie drzwi', 'Za wysoki próg'], przyrzad: 'taśma', g: [min(0.9, 'm', 'szerokość', WT), min(2, 'm', 'wysokość', WT), max(2, 'cm', 'próg', WT)] },
+  { id: 'drzwi', nazwa: 'Drzwi', sztuki: ['drzwi wejściowe', 'ościeże', 'drzwi'], punkty: [
+    { id: 'drzwi-wejsciowe', t: 'Drzwi wejściowe w świetle ościeżnicy', n: ['Wymiar drzwi wejściowych poza granicą', 'Za wąskie drzwi wejściowe', 'Za niskie drzwi wejściowe', 'Za wysoki próg'], przyrzad: 'taśma', g: [min(90, 'cm', 'szerokość', WT), min(200, 'cm', 'wysokość', WT), max(2, 'cm', 'próg', WT)] },
+    { id: 'oscieza', t: 'Ościeża bez drzwi: pokoje, kuchnia, łazienka', n: ['Wymiar ościeża poza granicą', 'Za wąskie ościeże', 'Za niskie ościeże', 'Krzywe ościeże', 'Uszkodzone ościeże'], h: 'Otwór pod zwykłe drzwi „80”, od gotowej podłogi. To wymiar producentów, nie przepis. Najpierw sprawdź projekt.', przyrzad: 'taśma', g: [min(88, 'cm', 'szerokość otworu pod drzwi 80', DRZWI), min(206, 'cm', 'wysokość otworu pod drzwi 80', DRZWI)] },
     { id: 'zamki', t: 'Zamki, klamki, uszczelka, rysy, luz przy zamknięciu', n: ['Uszkodzone drzwi', 'Zamek działa nieprawidłowo', 'Luźna klamka', 'Uszkodzona uszczelka drzwi', 'Rysa na drzwiach', 'Luz przy zamknięciu'] },
-    { id: 'drzwi-lazienka', t: 'Łazienka, jeśli drzwi są', n: ['Drzwi łazienki niezgodne z warunkami', 'Za wąskie drzwi łazienki', 'Za niskie drzwi łazienki', 'Brak otworów w drzwiach łazienki', 'Drzwi łazienki otwierają się do środka'], h: 'Otwierane na zewnątrz, z otworami na dole. Przesuwne i składane też są dozwolone.', przyrzad: 'taśma', g: [min(0.8, 'm', 'szerokość', WT), min(2, 'm', 'wysokość', WT)] },
+    { id: 'drzwi-pokoje', t: 'Pokoje i kuchnia, jeśli drzwi są', n: ['Wymiar drzwi poza granicą', 'Za wąskie drzwi', 'Za niskie drzwi', 'Próg w drzwiach'], h: 'Mierz w świetle ościeżnicy. Mają być bez progu.', przyrzad: 'taśma', g: [min(80, 'cm', 'szerokość', WT), min(200, 'cm', 'wysokość', WT)] },
+    { id: 'drzwi-lazienka', t: 'Łazienka, jeśli drzwi są', n: ['Drzwi łazienki niezgodne z warunkami', 'Za wąskie drzwi łazienki', 'Za niskie drzwi łazienki', 'Brak otworów w drzwiach łazienki', 'Drzwi łazienki otwierają się do środka'], h: 'Otwierane na zewnątrz, z otworami na dole. Przesuwne i składane też są dozwolone.', przyrzad: 'taśma', g: [min(80, 'cm', 'szerokość', WT), min(200, 'cm', 'wysokość', WT)] },
   ] },
   { id: 'wilgoc', nazwa: 'Wilgoć', sztuki: ['pod oknem', 'narożnik', 'przy pionie', 'próg balkonu'], punkty: [
     { id: 'wilgotnosc', t: 'Wilgotnościomierz: pod oknami, w narożnikach, przy pionach, przy progu balkonu', n: ['Podwyższony odczyt wilgotności'], h: 'Porównuj z suchym miejscem na tym samym materiale. Zapisz „podwyższony odczyt”, nie procenty.' },
@@ -75,7 +79,7 @@ export const CZESCI = [
     { id: 'nawiewniki', t: 'Nawiewniki w oknach, jeśli są w standardzie', n: ['Brak nawiewnika', 'Uszkodzony nawiewnik'] },
   ] },
   { id: 'balkon', nazwa: 'Balkon, komórka', bezPokoi: true, sztuki: ['balkon', 'elewacja', 'komórka', 'miejsce postojowe'], punkty: [
-    { id: 'balustrada', t: 'Balustrada: wysokość i prześwity', n: ['Wymiar balustrady poza granicą', 'Za niska balustrada', 'Za duży prześwit w balustradzie'], przyrzad: 'taśma', g: [min(1.1, 'm', 'wysokość', WT), max(12, 'cm', 'prześwit', WT)] },
+    { id: 'balustrada', t: 'Balustrada: wysokość i prześwity', n: ['Wymiar balustrady poza granicą', 'Za niska balustrada', 'Za duży prześwit w balustradzie'], h: 'Granice dla bloku. W domu jednorodzinnym i na schodach w mieszkaniu: wysokość 90 cm, prześwitu przepis nie podaje.', przyrzad: 'taśma', g: [min(110, 'cm', 'wysokość, blok', WT), max(12, 'cm', 'prześwit, blok', WT), min(90, 'cm', 'wysokość, dom albo schody w mieszkaniu', WT)] },
     { id: 'balustrada-stan', t: 'Balustrada stabilna, bez ostrych końców i rdzy', n: ['Uszkodzona balustrada', 'Luźna balustrada', 'Ostre zakończenie', 'Rdza na balustradzie'] },
     { id: 'plytki', t: 'Płytki: głuche miejsca, fugi, pęknięcia', n: ['Wada płytek', 'Głuche miejsce pod płytką', 'Ubytek fugi', 'Pęknięta płytka'] },
     { id: 'spadek', t: 'Spadek od ściany, woda ma którędy odpłynąć', n: ['Nieprawidłowy spadek balkonu', 'Woda stoi na balkonie'] },
@@ -136,7 +140,11 @@ export function przelicz(odbior, u) {
   const nie = niejasne(odbior, u.punkt), byla = u.granica?.t ?? u.granica?.co?.replace(/, tynk .*$/, '') ?? u.dawnaGranica;
   let i = nie ? gr.findIndex((g) => g.co === u.granica?.co) : gr.findIndex((g) => g.t === byla);
   if (i < 0 && !nie) i = 0; // tak samo jak w nowej usterce
-  return { wariant: i < 0 ? null : i, granica: gr[i] || null, jednostka: (gr[i] || gr[0]).j, dawnaGranica: gr[i]?.t ?? byla ?? '' }; // dawnaGranica przywraca wybór, gdy tynk wróci;
+  const w = liczba(u.wynik), naCm = u.jednostka === 'm' && gr[Math.max(i, 0)].j === 'cm' && w !== null && !dziwny(u.granica, w); // stary wpis w metrach
+  return { ...(naCm && { wynik: zapis(Number((w * 100).toFixed(1))) }), wariant: i < 0 ? null : i, granica: gr[i] || null, jednostka: (gr[i] || gr[0]).j, dawnaGranica: gr[i]?.t ?? byla ?? '' }; // dawnaGranica przywraca wybór, gdy tynk wróci;
 }
+
+/** Wynik tak daleki od granicy, że to pewnie zła jednostka: 55 przy granicy 0,8 m. Tak samo liczy make_report.py. */
+export const dziwny = (g, wynik) => Boolean(g) && (g.typ === 'min' ? wynik > g.v * 3 || wynik < g.v / 4 : g.j === 'cm' && wynik > g.v * 8);
 
 export const pozaGranica = (g, wynik) => (g.typ === 'max' ? wynik > g.v : wynik < g.v);

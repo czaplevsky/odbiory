@@ -1,6 +1,6 @@
 // Usterka: miejsce, nazwa, zdjęcia, pomiar. Zapis idzie od razu po każdej zmianie,
 // numer powstaje przy pierwszej treści, więc pusty formularz nic po sobie nie zostawia.
-import { czesc, punkt, granice, liczba, pozaGranica, niejasne, gotowyTytul } from './checklist.js';
+import { czesc, punkt, granice, liczba, pozaGranica, niejasne, gotowyTytul, dziwny } from './checklist.js';
 import { e, ikona, naglowek, napis, dodaje, schowaj, numer, gdzie, skala } from './util.js';
 import * as db from './db.js';
 import * as foto from './photos.js';
@@ -84,6 +84,7 @@ function pomiarHtml(s) {
 function ocenaHtml(w, s) {
   const g = f.u.granica;
   if (!g) return f.u.punkt && niejasne(s.odbior, f.u.punkt) ? '<p class="granica">Granica zależy od tynku. Wybierz ją tutaj albo ustaw tynk w danych odbioru.</p>' : '';
+  if (w !== null && dziwny(g, w)) return `<p class="granica">Granica: ${e(g.tekst)}. Źródło: ${e(g.zrodlo)}.</p><p class="uwaga"><b>Sprawdź wynik: ${e(f.u.wynik)} ${e(g.j)}?</b> Tu wpisuje się w ${g.j === 'cm' ? 'centymetrach' : 'metrach'}.</p>`;
   const slowo = w === null ? '' : pozaGranica(g, w) ? ' <b>Wynik poza granicą.</b>' : ' <b>Wynik mieści się w granicy.</b>';
   return `<p class="granica">Granica: ${e(g.tekst)}. Źródło: ${e(g.zrodlo)}.${slowo}</p>${w === null ? '' : skala(g, w)}`;
 }
