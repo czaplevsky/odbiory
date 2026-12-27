@@ -1,0 +1,141 @@
+/* Kolory i czcionka: OUTPUT/logo/ZASADY_Znak.pdf. Czerwień tylko na dziób, wynik i numer. */
+@font-face{font-family:Zilla;font-weight:400;font-display:block;src:url(../fonts/ZillaSlab-Regular.ttf)}
+@font-face{font-family:Zilla;font-weight:600;font-display:block;src:url(../fonts/ZillaSlab-SemiBold.ttf)}
+@font-face{font-family:Zilla;font-weight:700;font-display:block;src:url(../fonts/ZillaSlab-Bold.ttf)}
+
+:root{
+  --zielen:#0F5A41; --zolty:#FFC928; --czern:#17231D; --czerwien:#E8391D;
+  --szary:#5D5B55; --linia:#D8D5CD; --tlo:#fff; --pole:#F4F2EC;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px); --gap:0px;
+  --dol:max(12px,calc(var(--sab) - var(--gap)));
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--tlo)}
+body{font:400 17px/1.35 Zilla,Georgia,serif;color:var(--czern);-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none}
+button,input,select,textarea{font:inherit;color:inherit;margin:0}
+button{border:0;background:none;padding:0;text-align:left;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--zolty);outline-offset:2px}
+h1,h2,p{margin:0}
+
+.app{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--tlo)}
+
+/* Nagłówek z miarką */
+.gora{flex:none;background:var(--zielen);color:#fff;padding:calc(var(--sat) + 8px) 20px 0;position:relative}
+.gora .rzad{display:flex;align-items:flex-end;gap:12px;min-height:58px;padding-bottom:12px}
+.gora h1{font-size:28px;line-height:1.1;font-weight:700;letter-spacing:-.01em}
+.gora p{font-size:16px;line-height:1.25;margin-top:3px;overflow-wrap:anywhere}
+.gora .tyt{flex:1;min-width:0}
+.gora .wroc{flex:none;width:44px;height:44px;margin:0 -6px -2px -12px;display:grid;place-items:center;align-self:center}
+.gora .wroc svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.gora .ptak{flex:none;width:80px;height:64px;overflow:hidden;margin:0 0 -12px;align-self:flex-end}
+.gora .ptak img{display:block;width:76px;margin-left:-6px}
+.miarka{height:11px;margin:0 -20px;background:var(--zolty);
+  background-image:repeating-linear-gradient(90deg,var(--czern) 0 1.5px,transparent 1.5px 40px),repeating-linear-gradient(90deg,var(--czern) 0 1.5px,transparent 1.5px 8px);
+  background-size:100% 100%,100% 5px;background-repeat:no-repeat}
+
+.tresc{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 20px 24px;scrollbar-width:none}
+.dolne{flex:none;padding:12px 20px var(--dol);display:flex;gap:10px;background:var(--tlo);border-top:1px solid var(--linia)}
+
+/* Przyciski */
+.btn{flex:1;min-height:52px;border-radius:14px;font-weight:700;font-size:18px;line-height:1.15;text-align:center;padding:8px 14px;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn.z{background:var(--zielen);color:#fff}
+.btn.y{background:var(--zolty)}
+.btn.o{box-shadow:inset 0 0 0 1.5px var(--zielen);color:var(--zielen)}
+.btn:active{transform:scale(.98)}
+.btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tekstowy{min-height:44px;font-weight:600;color:var(--zielen);text-decoration:underline;text-underline-offset:3px}
+
+/* Lista części */
+.czesci{list-style:none;margin:0;padding:0}
+.czesci button{width:100%;height:45px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--linia);font-size:19px;font-weight:600}
+.czesci button>span:first-child{flex:1}
+.czesci button:active,.wpis:active{background:var(--pole)}
+.ile{min-width:30px;height:30px;padding:0 8px;border-radius:15px;background:var(--zolty);font-weight:700;font-size:18px;line-height:30px;text-align:center}
+.stan{font-size:16px;font-weight:400;color:var(--szary)}
+
+/* Wpisy usterek */
+.wpisy{list-style:none;margin:0;padding:0}
+.wpisy li{display:flex;align-items:stretch;border-bottom:1px solid var(--linia)}
+.wpis{flex:1;min-width:0;display:flex;gap:12px;padding:13px 0;min-height:60px}
+.nr{flex:none;min-width:40px;font-weight:700;font-size:19px;color:var(--zielen)}
+.wpis b{display:block;font-weight:600;font-size:18px;line-height:1.25;overflow-wrap:anywhere}
+.wpis small{display:block;font-size:15.5px;color:var(--szary);line-height:1.3;margin-top:2px}
+.wpis .brak{color:var(--czern);background:var(--zolty);padding:0 6px;border-radius:5px;display:inline-block;font-weight:600}
+.gw{flex:none;width:48px;margin-right:-12px;display:grid;place-items:center}
+.gw svg,.przel svg{width:26px;height:26px;fill:none;stroke:var(--szary);stroke-width:1.7;stroke-linejoin:round}
+.gw[aria-pressed=true] svg{fill:var(--zolty);stroke:var(--czern)}
+
+.uwaga{background:var(--pole);border-radius:12px;padding:12px 14px;margin:16px 0 0;font-size:16px}
+.uwaga b{font-weight:700}
+.pusto{padding:34px 0 10px;font-size:19px;color:var(--szary)}
+.licz{font-size:20px;font-weight:700;padding:16px 0 4px}
+
+/* Formularz usterki */
+.grupa{padding-top:16px}
+.et{display:block;font-size:15px;color:var(--szary);margin-bottom:6px}
+.chipy{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:6px 15px;border-radius:22px;box-shadow:inset 0 0 0 1.5px var(--zielen);color:var(--zielen);font-weight:600;font-size:17px}
+.chip[aria-pressed=true]{background:var(--zielen);color:#fff}
+.chip.plus{box-shadow:inset 0 0 0 1.5px var(--linia);min-width:44px;text-align:center;padding:6px 12px}
+.pole{width:100%;min-height:50px;border:0;border-radius:12px;background:var(--pole);padding:12px 14px;font-size:18px;font-weight:600;-webkit-user-select:text;user-select:text;-webkit-appearance:none;appearance:none}
+.pole::placeholder{color:#77746c;font-weight:400;opacity:1}
+textarea.pole{resize:none;line-height:1.3;display:block;field-sizing:content}
+.pole:focus{outline:2.5px solid var(--zielen);outline-offset:0}
+.pole.zle{outline:2.5px solid var(--zolty)}
+.para{display:flex;gap:10px;align-items:center}
+.para .pole{flex:1;min-width:0}
+.para .jedn{font-weight:600;font-size:18px}
+.wybor{position:relative}
+.wybor select{padding-right:42px}
+.wybor::after{content:"";position:absolute;right:18px;top:19px;width:9px;height:9px;border:solid var(--zielen);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);pointer-events:none}
+
+.foto{margin:0 0 14px}
+.kadr{position:relative;display:block;width:100%;background:var(--pole);border-radius:6px;overflow:hidden;touch-action:manipulation}
+.kadr img{display:block;width:100%;height:100%;-webkit-touch-callout:none;pointer-events:none}
+.kadr svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.podfoto{display:flex;align-items:center;gap:14px;min-height:44px;font-size:16px;color:var(--szary)}
+.podfoto span{flex:1}
+.podfoto b{color:var(--czern);font-weight:700}
+.podfoto button{min-height:44px;font-weight:600;color:var(--zielen)}
+
+.granica{font-size:16px;margin-top:12px;line-height:1.35}
+.granica b{font-weight:700}
+.skala{display:block;width:100%;margin-top:8px;font-weight:700}
+
+.przel{width:100%;min-height:54px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--linia);font-size:18px;font-weight:600}
+.przel span{flex:1}
+.przel i{flex:none;width:52px;height:32px;border-radius:16px;background:#c9c5bb;position:relative;transition:background .15s}
+.przel i::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}
+.przel[aria-pressed=true] i{background:var(--zielen)}
+.przel[aria-pressed=true] i::after{transform:translateX(20px)}
+.przel[aria-pressed=true] svg{fill:var(--zolty);stroke:var(--czern)}
+.wiecej{padding-top:6px}
+
+.toast{position:fixed;left:20px;right:20px;bottom:calc(var(--dol) + 78px);background:var(--czern);color:#fff;border-radius:14px;padding:6px 8px 6px 18px;display:flex;align-items:center;gap:10px;min-height:52px;font-size:17px;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .18s,transform .18s;z-index:5}
+.toast.on{opacity:1;transform:none;pointer-events:auto}
+.toast span{flex:1;padding:6px 0}
+.toast button{min-height:44px;padding:0 12px;font-weight:700;color:var(--zolty)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Dane, wejście, punkty, pomiary, rzut */
+.obok{display:flex;gap:12px}.obok .grupa{flex:1;min-width:0}
+input[type=date].pole,input[type=time].pole{min-width:0;height:50px}
+.iks{flex:none;width:44px;height:44px;display:grid;place-items:center;font-size:26px;line-height:1;color:var(--szary)}
+.pokoj{display:flex;gap:8px;align-items:center;margin-bottom:8px}.pokoj .pole{flex:1;min-width:0}.pokoj .iks{margin-right:-12px}
+.licznik{display:flex;align-items:center;border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--linia);font-weight:700;font-size:18px}
+.licznik button{width:44px;height:50px;text-align:center;font-size:24px;color:var(--zielen)}.licznik span{min-width:16px;text-align:center}
+.wpisy .punkt{display:block;padding:14px 0 16px}
+.punkt b{display:block;font-weight:600;font-size:18px;line-height:1.25}.punkt small{display:block;font-size:15.5px;color:var(--szary);line-height:1.3;margin-top:3px}
+.punkt .chipy{margin-top:10px}.punkt .pole{margin-top:10px}
+.kafle{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.kafle div{position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--pole)}
+.kafle img{width:100%;height:100%;object-fit:cover;display:block}
+.kafle .iks{position:absolute;right:0;top:0;color:#fff;font-size:22px}.kafle .iks::before{content:"";position:absolute;inset:8px;border-radius:50%;background:rgba(23,35,29,.75);z-index:-1}.kafle .iks{z-index:1}
+.kafle b{position:absolute;left:0;bottom:0;background:var(--czern);color:#fff;font-size:14px;padding:2px 8px;border-radius:0 6px 0 0}
+.miar{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--linia)}
+.miar label{flex:1;font-weight:600;font-size:18px}.miar .pole{width:88px;text-align:right}.miar span{width:74px;font-size:15.5px;color:var(--szary)}
+.chip.jest{box-shadow:inset 0 0 0 1.5px var(--zielen),inset 0 -5px 0 var(--zolty)}
+.rzut{position:relative;margin-top:16px;background:var(--pole);touch-action:manipulation;cursor:crosshair}
+.rzut img{display:block;width:100%;height:100%;pointer-events:none}
+.rzut i{position:absolute;min-width:28px;height:28px;margin:-14px 0 0 -14px;padding:0 5px;border-radius:14px;background:var(--czerwien);border:2px solid #fff;color:#fff;font:700 16px/24px Zilla;text-align:center;pointer-events:none}
+.rzut i.on{outline:3px solid var(--zolty)}
