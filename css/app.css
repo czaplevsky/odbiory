@@ -142,4 +142,4 @@ input[type=date].pole,input[type=time].pole{min-width:0;height:50px}
 .rzut i{position:absolute;min-width:28px;height:28px;margin:-14px 0 0 -14px;padding:0 5px;border-radius:14px;background:var(--czerwien);border:2px solid #fff;color:#fff;font:700 16px/24px Zilla;text-align:center;pointer-events:none}
 .rzut i.on{outline:3px solid var(--zolty)}
 .wersja{padding-top:18px;font-size:14px;color:var(--szary)}
-.chip.minus{width:44px;min-width:44px;padding:0;font-size:22px}
+.chip.minus{flex:none;text-align:center;width:44px;min-width:44px;padding:0;font-size:22px}
