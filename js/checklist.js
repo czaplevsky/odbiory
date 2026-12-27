@@ -1,5 +1,6 @@
 // Lista kontrolna z granicami. Źródło treści: OUTPUT/usluga/Odbior_Lista-Kontrolna_v1.docx (stan norm 27.12.2026).
 // g = granice: typ max/min, v = liczba, j = jednostka, t = czego dotyczy, tynk = tylko dla tego tynku.
+// j przy punkcie bez g = mierzymy, ale przepis nie daje granicy.
 // n = gotowe tytuły usterki. Pierwszy wpisuje się sam, dlatego jest ogólny i prawdziwy zawsze; reszta jest do wyboru dotknięciem.
 
 const PN_TYNK = 'PN-B-10110:2024-11';
@@ -52,7 +53,7 @@ export const CZESCI = [
     { id: 'podloga-rownosc', t: 'Równość podłogi łatą 2 m', n: ['Nierówna podłoga'], h: 'W dwóch kierunkach.', przyrzad: 'łata 2 m, szczelinomierz', g: [max(5, 'mm', 'wylewka, pod łatą 2 m', ITB), max(3, 'mm', 'płytki, pod łatą 2 m', ITB)] },
     { id: 'podloga-poziom', t: 'Poziom podłogi przez cały pokój', n: ['Podłoga odbiega od poziomu'], przyrzad: 'laser', g: [max(5, 'mm', 'na całej długości lub szerokości', ITB)] },
     { id: 'wylewka', t: 'Pęknięcia, pylenie, głuche miejsca, dylatacja przy ścianach', n: ['Uszkodzona wylewka', 'Pęknięcie wylewki', 'Wylewka pyli', 'Głuche miejsce w wylewce', 'Brak dylatacji przy ścianie'] },
-    { id: 'przejscia', t: 'Przejście między pokojami i próg balkonowy: różnica poziomów zmierzona', n: ['Różnica poziomów w przejściu', 'Różnica poziomów przy progu balkonu'] },
+    { id: 'przejscia', t: 'Przejście między pokojami i próg balkonowy: różnica poziomów zmierzona', n: ['Różnica poziomów w przejściu', 'Różnica poziomów przy progu balkonu'], j: 'mm' },
   ] },
   { id: 'drzwi', nazwa: 'Drzwi', sztuki: ['drzwi wejściowe', 'ościeże', 'drzwi'], punkty: [
     { id: 'drzwi-wejsciowe', t: 'Drzwi wejściowe w świetle ościeżnicy', n: ['Wymiar drzwi wejściowych poza granicą', 'Za wąskie drzwi wejściowe', 'Za niskie drzwi wejściowe', 'Za wysoki próg'], przyrzad: 'taśma', g: [min(90, 'cm', 'szerokość', WT), min(200, 'cm', 'wysokość', WT), max(2, 'cm', 'próg', WT)] },
@@ -78,7 +79,7 @@ export const CZESCI = [
     { id: 'kratki', t: 'Kratki: kartka trzyma się przy uchylonym oknie', n: ['Kratka nie przyciąga kartki'], h: 'To próba, nie pomiar.' },
     { id: 'nawiewniki', t: 'Nawiewniki w oknach, jeśli są w standardzie', n: ['Brak nawiewnika', 'Uszkodzony nawiewnik'] },
   ] },
-  { id: 'balkon', nazwa: 'Balkon, komórka', bezPokoi: true, sztuki: ['balkon', 'elewacja', 'komórka', 'miejsce postojowe'], punkty: [
+  { id: 'balkon', nazwa: 'Balkon, komórka, parking', bezPokoi: true, sztuki: ['balkon', 'elewacja', 'komórka', 'miejsce postojowe'], punkty: [
     { id: 'balustrada', t: 'Balustrada: wysokość i prześwity', n: ['Wymiar balustrady poza granicą', 'Za niska balustrada', 'Za duży prześwit w balustradzie'], h: 'Granice dla bloku. W domu jednorodzinnym i na schodach w mieszkaniu: wysokość 90 cm, prześwitu przepis nie podaje.', przyrzad: 'taśma', g: [min(110, 'cm', 'wysokość, blok', WT), max(12, 'cm', 'prześwit, blok', WT), min(90, 'cm', 'wysokość, dom albo schody w mieszkaniu', WT)] },
     { id: 'balustrada-stan', t: 'Balustrada stabilna, bez ostrych końców i rdzy', n: ['Uszkodzona balustrada', 'Luźna balustrada', 'Ostre zakończenie', 'Rdza na balustradzie'] },
     { id: 'plytki', t: 'Płytki: głuche miejsca, fugi, pęknięcia', n: ['Wada płytek', 'Głuche miejsce pod płytką', 'Ubytek fugi', 'Pęknięta płytka'] },

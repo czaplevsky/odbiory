@@ -1,7 +1,7 @@
 // Usterka: miejsce, nazwa, zdjęcia, pomiar. Zapis idzie od razu po każdej zmianie,
 // numer powstaje przy pierwszej treści, więc pusty formularz nic po sobie nie zostawia.
 import { czesc, punkt, granice, liczba, pozaGranica, niejasne, gotowyTytul, dziwny } from './checklist.js';
-import { e, ikona, naglowek, napis, dodaje, schowaj, numer, gdzie, skala } from './util.js';
+import { e, ikona, naglowek, napis, dodaje, schowaj, numer, gdzie, skala, trwaDodawanie } from './util.js';
 import * as db from './db.js';
 import * as foto from './photos.js';
 
@@ -12,6 +12,8 @@ let kolejka = Promise.resolve();
 export const spokoj = () => kolejka;
 
 const INNY = 'inny';
+/** Co mierzymy przy tym punkcie: jego granicę, samą liczbę bez granicy albo nic. */
+const doMierzenia = (p) => (p?.g ? p.id : p?.j ? INNY : '');
 
 export function otworz(s, trasa) {
   const u = trasa.id && s.usterki.find((x) => x.id === trasa.id), odbior = s.odbior.id;
@@ -20,7 +22,7 @@ export function otworz(s, trasa) {
   const pokoj = c.bezPokoi ? '' : (s.odbior.pokoje.find((p) => p.id === ost.pokoj) || s.odbior.pokoje[0])?.id || '';
   const zp = ost.zPunktu ? punkt(ost.zPunktu) : null;
   f = { odbior, u: { zPunktu: ost.zPunktu || '', nazwa: zp?.n[0] || '', czesc: c.id, pokoj, sztuka: ost.sztuka || (c.okna ? 'okno 1' : ''), protokol: true, gwiazdka: false }, czesc: c.id, pomiar: false, wiecej: false };
-  if (zp?.g) { f.pomiar = true; f.u.punkt = zp.id; f.u.wariant = domyslny(s, zp.id); Object.assign(f.u, ustawGranice(s)); }
+  if (doMierzenia(zp)) { f.pomiar = true; f.u.punkt = doMierzenia(zp); f.u.wariant = zp.g ? domyslny(s, zp.id) : null; Object.assign(f.u, ustawGranice(s)); }
 }
 
 /** Zapis w kolejce: pierwszy tworzy wpis, następne go zmieniają. */
@@ -76,7 +78,7 @@ function pomiarHtml(s) {
   return `<span class="et">Pomiar</span>
   <div class="wybor"><select class="pole" data-pole="punkt" aria-label="Co mierzysz"><option value="">Co mierzysz?</option>${pkt.map((p) => `<option value="${p.id}"${p.id === u.punkt ? ' selected' : ''}>${e(p.t)}</option>`).join('')}<option value="${INNY}"${u.punkt === INNY ? ' selected' : ''}>Coś innego, bez granicy</option></select></div>
   ${gr.length > 2 ? `<div class="wybor" style="margin-top:10px"><select class="pole" data-pole="wariant" aria-label="Która granica">${u.wariant == null ? '<option value="">Która granica?</option>' : ''}${gr.map((g, i) => `<option value="${i}"${i === u.wariant ? ' selected' : ''}>${e(g.co)}</option>`).join('')}</select></div>` : gr.length > 1 ? `<div class="chipy" style="margin-top:10px">${gr.map((g, i) => chip('wariant', i, g.co, i === u.wariant)).join('')}</div>` : ''}
-  ${u.punkt ? `<div class="para" style="margin-top:10px"><input class="pole" data-pole="wynik" inputmode="${u.punkt === INNY ? 'text' : 'decimal'}" autocomplete="off" placeholder="${u.punkt === INNY ? 'Wynik z jednostką' : 'Wynik'}" aria-label="Wynik" value="${e(u.wynik)}">${u.jednostka ? `<span class="jedn">${e(u.jednostka)}</span>` : ''}</div>` : ''}
+  ${u.punkt ? `<div class="para" style="margin-top:10px"><input class="pole" data-pole="wynik" inputmode="${u.punkt === INNY && !u.jednostka ? 'text' : 'decimal'}" autocomplete="off" placeholder="${u.punkt === INNY && !u.jednostka ? 'Wynik z jednostką' : 'Wynik'}" aria-label="Wynik" value="${e(u.wynik)}">${u.jednostka ? `<span class="jedn">${e(u.jednostka)}</span>` : ''}</div>` : ''}
   ${u.punkt && u.punkt !== INNY ? `<label class="et" for="przyrzad" style="margin-top:10px">Czym zmierzone</label><input class="pole" id="przyrzad" data-pole="przyrzad" autocomplete="off" value="${e(u.przyrzad)}">` : ''}
   <div id="ocena">${ocenaHtml(w, s)}</div>`;
 }
@@ -108,6 +110,7 @@ export async function rysuj(s) {
   <div class="grupa" id="g-foto">${await zdjeciaHtml(s)}</div>
   <div class="para"><button class="btn o" data-act="aparat">${ikona('aparat')}Zdjęcie</button><button class="btn o" data-act="galeria">${ikona('galeria')}Z galerii</button></div>
   <input type="file" id="plik-aparat" accept="image/*" capture="environment" hidden><input type="file" id="plik-galeria" accept="image/*" multiple hidden>
+  <button class="btn o" data-act="pokaz-na-rzucie" style="width:100%;margin-top:10px">${u.naRzucie ? 'Jest na rzucie, zmień miejsce' : 'Zaznacz na rzucie'}</button>
   <div class="grupa" id="g-pomiar">${pomiarHtml(s)}</div>
   <div class="wiecej" id="g-wiecej">${wiecejHtml()}</div></main>
   <footer class="dolne"><button class="btn y" data-act="zapisz-kolejna">Zapisz i dodaj kolejną</button><button class="btn z" data-act="zapisz" style="flex:.55">Zapisz</button></footer>`;
@@ -133,7 +136,7 @@ const domyslny = (s, id) => (niejasne(s.odbior, id) ? null : 0);
 /** Granica jest kopią z listy, żeby zmiana listy nie ruszyła starego odbioru. */
 function ustawGranice(s) {
   const { u } = f, g = u.punkt && u.punkt !== INNY ? granice(s.odbior, u.punkt) : [], x = g[u.wariant ?? -1] || null;
-  return { granica: x, jednostka: (x || g[0])?.j || '', przyrzad: g.length ? punkt(u.punkt)?.przyrzad || '' : '' };
+  return { granica: x, jednostka: (u.punkt === INNY ? punkt(u.zPunktu)?.j : (x || g[0])?.j) || '', przyrzad: g.length ? punkt(u.punkt)?.przyrzad || '' : '' };
 }
 
 export async function pole(s, el) {
@@ -143,8 +146,8 @@ export async function pole(s, el) {
     const p = punkt(v), lata = { zPunktu: v };
     if (gotowyTytul(f.u.nazwa)) lata.nazwa = p?.n[0] || '';
     if (!String(f.u.wynik ?? '').trim()) {
-      f.pomiar = Boolean(p?.g);
-      Object.assign(f.u, { punkt: p?.g ? v : '', wariant: p?.g ? domyslny(s, v) : null });
+      f.pomiar = Boolean(doMierzenia(p));
+      Object.assign(f.u, { zPunktu: v, punkt: doMierzenia(p), wariant: p?.g ? domyslny(s, v) : null });
       Object.assign(lata, { punkt: f.u.punkt, wariant: f.u.wariant }, ustawGranice(s));
     }
     Object.assign(f.u, lata);
@@ -215,7 +218,23 @@ async function zamknij(s, dalej) {
   return s.zamien({ e: 'usterka', czesc: f.czesc, wzor: { pokoj: u.pokoj, sztuka: u.sztuka, zPunktu: u.zPunktu } });
 }
 
+/** Rzut potrzebuje numeru, więc najpierw usterka musi być zapisana. */
+async function pokazNaRzucie(s) {
+  if (trwaDodawanie()) return napis('Zdjęcia jeszcze się dodają. Poczekaj chwilę.');
+  if (document.activeElement?.dataset?.pole) document.activeElement.blur();
+  await kolejka;
+  if (!(f.u.nazwa || '').trim()) {
+    const el = document.getElementById('nazwa');
+    el.classList.add('zle'); el.focus();
+    return napis('Wpisz, co jest nie tak.');
+  }
+  if (!f.u.id) await zapisz(s, {});
+  await s.wczytaj();
+  return s.idz({ e: 'rzut', u: f.u.id });
+}
+
 export const akcje = {
+  'pokaz-na-rzucie': pokazNaRzucie,
   async tytul(s, el) {
     document.getElementById('nazwa').value = el.dataset.v;
     document.getElementById('nazwa').classList.remove('zle');

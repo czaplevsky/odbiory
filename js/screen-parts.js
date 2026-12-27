@@ -49,7 +49,7 @@ function punktHtml(s, p) {
   const gr = granice(s.odbior, p.id), us = s.usterki.filter((u) => u.zPunktu === p.id || u.punkt === p.id);
   const b = (act, t, on) => `<button class="chip" data-act="${act}" data-id="${p.id}" aria-pressed="${on}">${t}</button>`;
   return `<li class="punkt${st ? '' : ' pusty'}" id="p-${p.id}"><b>${e(p.t)}</b>${gr.map((g) => `<small>${e(g.tekst)}${g.zrodlo === 'umowa' ? ' (umowa)' : ''}</small>`).join('')}${p.h ? `<small>${e(p.h)}</small>` : ''}${wPokojach(s.odbior, p.id) ? `<small>Zmierzone w pokojach: ${wPokojach(s.odbior, p.id)} z ${s.odbior.pokoje.length}</small>` : ''}
-  <div class="chipy">${b('punkt-ok', 'OK', st === 'ok')}${b('punkt-usterka', us.length ? `Usterka ${us.map((u) => numer(s.odbior, u)).join(', ')}` : 'Usterka', st === 'usterka')}${b('punkt-nie', st === 'usterka' ? 'Reszty nie sprawdzono' : 'Nie sprawdzono', zapisane?.s === 'nie')}</div>
+  <div class="chipy">${us.length ? us.map((u) => `<button class="chip" data-act="usterka" data-id="${u.id}" aria-pressed="true">Usterka ${numer(s.odbior, u)}</button>`).join('') : b('punkt-ok', 'OK', st === 'ok')}${b('punkt-usterka', us.length ? 'Dodaj kolejną' : 'Usterka', false)}${b('punkt-nie', st === 'usterka' ? 'Reszty nie sprawdzono' : 'Nie sprawdzono', zapisane?.s === 'nie')}</div>
   ${zapisane?.s === 'nie' ? `<input class="pole ${zapisane.powod?.trim() ? '' : 'zle'}" data-powod="${p.id}" aria-label="Powód" autocomplete="off" placeholder="Dlaczego, np. brak prądu w lokalu" value="${e(zapisane.powod)}">` : ''}</li>`;
 }
 

@@ -1,6 +1,6 @@
 // Odbiory, dane klienta i mieszkania, wejście, pomiary pokoi, rzut. Każde pole zapisuje się od razu.
 import { CZESCI, liczba, zapis, przelicz, zUsterek } from './checklist.js';
-import { e, ikona, naglowek, napis, dodaje, schowaj, odmiana, WERSJA } from './util.js';
+import { e, ikona, naglowek, napis, dodaje, schowaj, odmiana, numer, gdzie, WERSJA } from './util.js';
 import { WZOR, rozbierz } from './paste.js';
 import * as db from './db.js';
 import * as foto from './photos.js';
@@ -87,11 +87,14 @@ async function kafelki(s, rodzaj) {
 }
 const blokZdjec = async (s, rodzaj, tytul) => `<div class="grupa"><span class="et">${tytul}</span><div id="k-${rodzaj}">${await kafelki(s, rodzaj)}</div></div>`;
 
+/** Klawiatura z cyframi na iPhonie nie ma minusa, więc minus jest przyciskiem obok. */
+const naDworze = (s) => { const v = s.odbior.temp?.zew ?? ''; return `<div class="grupa"><label class="et" for="o-temp.zew">Na dworze, °C</label><div class="para"><button class="chip minus" data-act="minus" aria-pressed="${/^[-−]/.test(v)}" aria-label="Poniżej zera">−</button><input class="pole" id="o-temp.zew" data-odb="temp.zew" inputmode="decimal" autocomplete="off" value="${e(v)}"></div></div>`; };
+
 function termoHtml(s) {
   const t = s.odbior.termo || {}, a = liczba(s.odbior.temp?.wew), b = temperatura(s.odbior.temp?.zew);
   const roznica = a !== null && b !== null && a - b < 10 ? `<p class="uwaga">Różnica to ${zapis(Math.round((a - b) * 10) / 10)}°C, a oferta mówi o co najmniej 10°C.</p>` : '';
   return `${chipy(s, 'termo.stan', [['tak', 'zrobiona'], ['nie', 'nie zrobiona']])}
-  ${t.stan === 'tak' ? `${obok(pole(s, 'temp.wew', 'W środku, °C', { im: 'decimal' }), pole(s, 'temp.zew', 'Na dworze, °C', { ph: 'np. -3' }))}${roznica}${pole(s, 'termo.opis', 'Co widać w kamerze', { rows: 3, ph: 'np. T1: chłodniejszy narożnik przy oknie' })}<button class="tekstowy" data-act="termo-czysto">Wpisz „Nie zapisano wyraźnych różnic”</button>` : ''}`;
+  ${t.stan === 'tak' ? `${obok(pole(s, 'temp.wew', 'W środku, °C', { im: 'decimal' }), naDworze(s))}${roznica}${pole(s, 'termo.opis', 'Co widać w kamerze', { rows: 3, ph: 'np. T1: chłodniejszy narożnik przy oknie' })}<button class="tekstowy" data-act="termo-czysto">Wpisz „Nie zapisano wyraźnych różnic”</button>` : ''}`;
 }
 /** Na dworze bywa minus. */
 export const temperatura = (t) => { const s = String(t ?? '').trim().replace('−', '-'), n = liczba(s.replace(/^[-+]/, '')); return n === null ? null : s[0] === '-' ? -n : n; };
@@ -121,17 +124,17 @@ export function pomiary(s, t) {
 
 /* ---------- rzut ---------- */
 
-let wybrana = null;
-export async function rzut(s) {
-  const z = s.zdjecia.find((x) => x.rodzaj === 'rzut'), us = s.usterki;
-  if (!us.some((u) => u.id === wybrana)) wybrana = us.find((u) => !u.naRzucie)?.id || us[0]?.id || null;
-  return naglowek('Rzut', z ? `Na rzucie ${us.filter((u) => u.naRzucie).length} z ${us.length}` : 'Dla chętnych, raport może być bez niego', true) + `<main class="tresc">
-  ${z ? `<div class="rzut" style="aspect-ratio:${z.w}/${z.h}" data-act="na-rzut"><img src="${await foto.adres(z.id)}" alt="Rzut mieszkania">${us.filter((u) => u.naRzucie).map((u) => `<i class="${u.id === wybrana ? 'on' : ''}" style="left:${u.naRzucie[0] * 100}%;top:${u.naRzucie[1] * 100}%">${u.nr}</i>`).join('')}</div>
-  ${us.length ? `<p class="et" style="margin-top:14px">Wybierz numer i dotknij miejsca na rzucie</p><div class="chipy">${us.map((u) => `<button class="chip ${u.naRzucie ? 'jest' : ''}" data-act="wybierz-nr" data-id="${u.id}" aria-pressed="${u.id === wybrana}">${u.nr}</button>`).join('')}</div>
-  ${us.find((u) => u.id === wybrana)?.naRzucie ? '<button class="tekstowy" data-act="zdejmij-z-rzutu">Zdejmij ten numer z rzutu</button>' : ''}` : '<p class="uwaga">Numery postawisz, gdy dodasz usterki.</p>'}
-  <div><button class="tekstowy" data-act="usun-rzut">Usuń rzut razem z numerami na nim</button></div>`
-    : `<p class="pusto">Wrzuć rzut jako obraz, potem dotkniesz na nim miejsc usterek.</p><div class="para"><button class="btn o" data-act="aparat" data-rodzaj="rzut">${ikona('aparat')}Zdjęcie</button><button class="btn o" data-act="galeria" data-rodzaj="rzut">${ikona('galeria')}Z galerii</button></div>`}</main>${wejscia}
-  <footer class="dolne"><button class="btn z" data-act="wroc">Gotowe</button></footer>`;
+/** Bez t.u: podgląd i lista usterek. Z t.u: stawiamy miejsce tej jednej usterki. */
+export async function rzut(s, t) {
+  const z = s.zdjecia.find((x) => x.rodzaj === 'rzut'), us = s.usterki, u = us.find((x) => x.id === t.u);
+  const co = (x) => [gdzie(s.odbior, x), (x.nazwa || '').trim()].filter(Boolean).join(': '), dalej = t.zListy && u?.naRzucie && us.find((x) => !x.naRzucie);
+  const plan = z && `<div class="rzut" style="aspect-ratio:${z.w}/${z.h}" data-act="na-rzut"><img src="${await foto.adres(z.id)}" alt="Rzut mieszkania">${us.filter((x) => x.naRzucie).map((x) => `<i class="${x === u ? 'on' : ''}" style="left:${x.naRzucie[0] * 100}%;top:${x.naRzucie[1] * 100}%">${x.nr}</i>`).join('')}</div>`;
+  const bezRzutu = `<p class="pusto">Wrzuć rzut jako obraz: zrzut ekranu albo zdjęcie. Potem dotkniesz na nim miejsca usterki.</p><div class="para"><button class="btn o" data-act="aparat" data-rodzaj="rzut">${ikona('aparat')}Zdjęcie</button><button class="btn o" data-act="galeria" data-rodzaj="rzut">${ikona('galeria')}Z galerii</button></div>`;
+  const lista = us.length ? `<p class="et" style="margin-top:14px">Dotknij usterki, żeby zaznaczyć jej miejsce</p><ul class="wpisy">${us.map((x) => `<li><button class="wpis" data-act="postaw" data-id="${x.id}"><span class="nr">${x.nr}</span><span><b>${e(co(x))}</b><small>${x.naRzucie ? 'jest na rzucie' : 'jeszcze nie ma'}</small></span></button></li>`).join('')}</ul>` : '<p class="uwaga">Numery postawisz, gdy dodasz usterki.</p>';
+  return naglowek(u ? `Usterka ${numer(s.odbior, u)}` : 'Rzut', u ? co(u) : z ? `Na rzucie ${us.filter((x) => x.naRzucie).length} z ${us.length}` : 'Dla chętnych, raport może być bez niego', true) + `<main class="tresc">
+  ${!z ? bezRzutu : u ? `<p class="et" style="margin-top:14px">${u.naRzucie ? 'Zaznaczone. Dotknij innego miejsca, żeby zmienić.' : 'Dotknij miejsca usterki na rzucie'}</p>${plan}${u.naRzucie ? '<button class="tekstowy" data-act="zdejmij-z-rzutu">Zdejmij ten numer z rzutu</button>' : ''}`
+    : `${plan}${lista}<div><button class="tekstowy" data-act="usun-rzut">Usuń rzut razem z numerami na nim</button></div>`}</main>${wejscia}
+  <footer class="dolne">${dalej ? `<button class="btn y" data-act="nastepna-na-rzut" data-id="${dalej.id}">Następna: ${dalej.nr}</button>` : ''}<button class="btn z" data-act="wroc">Gotowe</button></footer>`;
 }
 
 /* ---------- zapis pól ---------- */
@@ -144,7 +147,8 @@ async function przeliczGranice(s) {
 const wstaw = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
 
 export async function zapiszPole(s, el) {
-  const v = el.value, d = el.dataset;
+  const d = el.dataset, minus = d.odb === 'temp.zew', v = minus && el.value.trim() === '-' ? '' : el.value;
+  if (minus) document.querySelector('[data-act=minus]').setAttribute('aria-pressed', /^[-−]/.test(el.value));
   if (d.odb) {
     if ('liczba' in d) el.classList.toggle('zle', Boolean(v.trim()) && liczba(v) === null);
     if (d.odb === 'prowadzil') try { localStorage.setItem(PROWADZIL, v); } catch { /* tylko wygoda */ }
@@ -234,16 +238,22 @@ export const akcje = {
     napis('Zdjęcie usunięte', () => stan(false));
   },
   'pokoj-pomiar': (s, el) => s.zamien({ e: 'pomiary', pokoj: el.dataset.id }),
-  'wybierz-nr': (s, el) => { wybrana = el.dataset.id; return s.odswiez(); },
+  async minus(s) {
+    const el = document.getElementById('o-temp.zew'), v = el.value.trim();
+    el.value = /^[-−]/.test(v) ? v.slice(1) : `-${v}`;
+    el.focus(); // od razu, bo później iPhone nie pokaże klawiatury
+    await zapiszPole(s, el);
+  },
+  postaw: (s, el) => s.idz({ e: 'rzut', u: el.dataset.id, zListy: true }),
+  'nastepna-na-rzut': (s, el) => s.zamien({ e: 'rzut', u: el.dataset.id, zListy: true }),
   async 'na-rzut'(s, el, z) {
-    if (!wybrana) return;
+    const { u } = s.trasa();
+    if (!u) return napis('Najpierw dotknij usterki na liście pod rzutem.');
     const r = el.getBoundingClientRect(), f = (v) => Math.round(Math.min(1, Math.max(0, v)) * 1e4) / 1e4;
-    await db.zmienUsterke(wybrana, { naRzucie: [f((z.clientX - r.left) / r.width), f((z.clientY - r.top) / r.height)] });
-    await s.wczytaj();
-    wybrana = s.usterki.find((u) => !u.naRzucie)?.id || wybrana;
+    await db.zmienUsterke(u, { naRzucie: [f((z.clientX - r.left) / r.width), f((z.clientY - r.top) / r.height)] });
     await s.odswiez();
   },
-  async 'zdejmij-z-rzutu'(s) { await db.zmienUsterke(wybrana, { naRzucie: null }); await s.odswiez(); },
+  async 'zdejmij-z-rzutu'(s) { await db.zmienUsterke(s.trasa().u, { naRzucie: null }); await s.odswiez(); },
   async 'usun-rzut'(s) {
     const z = s.zdjecia.find((x) => x.rodzaj === 'rzut'), byly = s.usterki.filter((u) => u.naRzucie).map((u) => [u.id, u.naRzucie]);
     await db.zmienZdjecie(z.id, { usuniete: true });

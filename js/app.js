@@ -43,7 +43,7 @@ const s = {
 async function rysuj(zostaw) {
   const t = s.trasa(), y = zostaw ? app.querySelector('.tresc')?.scrollTop : 0;
   const ekrany = {
-    odbiory: () => odbior.odbiory(), nowy: () => odbior.nowy(), dane: () => odbior.dane(s), termowizja: () => odbior.termowizja(s), pomiary: () => odbior.pomiary(s, t), rzut: () => odbior.rzut(s),
+    odbiory: () => odbior.odbiory(), nowy: () => odbior.nowy(), dane: () => odbior.dane(s), termowizja: () => odbior.termowizja(s), pomiary: () => odbior.pomiary(s, t), rzut: () => odbior.rzut(s, t),
     lista: () => czesci.lista(s), czesc: () => czesci.jednaCzesc(s, t), sprawdz: () => czesci.sprawdz(s),
     usterka: () => { usterka.otworz(s, t); return usterka.rysuj(s); },
   };
