@@ -43,7 +43,7 @@ const s = {
 async function rysuj(zostaw) {
   const t = s.trasa(), y = zostaw ? app.querySelector('.tresc')?.scrollTop : 0;
   const ekrany = {
-    odbiory: () => odbior.odbiory(), nowy: () => odbior.nowy(), dane: () => odbior.dane(s), wejscie: () => odbior.wejscie(s), pomiary: () => odbior.pomiary(s, t), rzut: () => odbior.rzut(s),
+    odbiory: () => odbior.odbiory(), nowy: () => odbior.nowy(), dane: () => odbior.dane(s), termowizja: () => odbior.termowizja(s), pomiary: () => odbior.pomiary(s, t), rzut: () => odbior.rzut(s),
     lista: () => czesci.lista(s), czesc: () => czesci.jednaCzesc(s, t), sprawdz: () => czesci.sprawdz(s),
     usterka: () => { usterka.otworz(s, t); return usterka.rysuj(s); },
   };
@@ -92,7 +92,7 @@ async function start() {
   let m = {};
   try { m = JSON.parse(localStorage.getItem(KLUCZ)) || {}; } catch { /* zaczynamy od listy */ }
   if (m.odbior && await s.wczytaj(m.odbior) && !s.odbior.usuniety && Array.isArray(m.stos)) {
-    stos = m.stos.filter((t) => t.e !== 'usterka' || !t.id || s.usterki.some((u) => u.id === t.id));
+    stos = m.stos.map((t) => (t.e === 'wejscie' ? { e: 'termowizja' } : t)).filter((t) => t.e !== 'usterka' || !t.id || s.usterki.some((u) => u.id === t.id));
   }
   if (stos[0]?.e !== 'odbiory') stos.unshift({ e: 'odbiory' });
   await rysuj();

@@ -1,6 +1,6 @@
 // Usterka: miejsce, nazwa, zdjęcia, pomiar. Zapis idzie od razu po każdej zmianie,
 // numer powstaje przy pierwszej treści, więc pusty formularz nic po sobie nie zostawia.
-import { czesc, punkt, granice, liczba, pozaGranica, niejasne } from './checklist.js';
+import { czesc, punkt, granice, liczba, pozaGranica, niejasne, gotowyTytul } from './checklist.js';
 import { e, ikona, naglowek, napis, dodaje, schowaj, numer, gdzie, skala } from './util.js';
 import * as db from './db.js';
 import * as foto from './photos.js';
@@ -19,7 +19,7 @@ export function otworz(s, trasa) {
   const c = czesc(trasa.czesc), ost = trasa.wzor || {};
   const pokoj = c.bezPokoi ? '' : (s.odbior.pokoje.find((p) => p.id === ost.pokoj) || s.odbior.pokoje[0])?.id || '';
   const zp = ost.zPunktu ? punkt(ost.zPunktu) : null;
-  f = { odbior, u: { zPunktu: ost.zPunktu || '', czesc: c.id, pokoj, sztuka: ost.sztuka || (c.okna ? 'okno 1' : ''), protokol: true, gwiazdka: false }, czesc: c.id, pomiar: false, wiecej: false };
+  f = { odbior, u: { zPunktu: ost.zPunktu || '', nazwa: zp?.n[0] || '', czesc: c.id, pokoj, sztuka: ost.sztuka || (c.okna ? 'okno 1' : ''), protokol: true, gwiazdka: false }, czesc: c.id, pomiar: false, wiecej: false };
   if (zp?.g) { f.pomiar = true; f.u.punkt = zp.id; f.u.wariant = domyslny(s, zp.id); Object.assign(f.u, ustawGranice(s)); }
 }
 
@@ -88,13 +88,21 @@ function ocenaHtml(w, s) {
   return `<p class="granica">Granica: ${e(g.tekst)}. Źródło: ${e(g.zrodlo)}.${slowo}</p>${w === null ? '' : skala(g, w)}`;
 }
 
+/** Punkt z listy daje tytuł i pomiar. Wybór innego punktu nie rusza własnego tytułu ani wpisanego wyniku. */
+function tytulyHtml() {
+  const { u } = f, p = punkt(u.zPunktu);
+  return `<div class="wybor"><select class="pole" data-pole="zPunktu" aria-label="Punkt z listy"><option value="">Wybierz z listy albo wpisz niżej</option>${czesc(f.czesc).punkty.map((x) => `<option value="${x.id}"${x.id === u.zPunktu ? ' selected' : ''}>${e(x.t)}</option>`).join('')}</select></div>
+  ${p?.n.length > 1 ? `<div class="chipy" style="margin-top:10px">${p.n.map((t) => chip('tytul', t, t, t === (u.nazwa || '').trim())).join('')}</div>` : ''}`;
+}
+
 const tytul = (s) => `Usterka ${f.u.nr ? numer(s.odbior, f.u) : `${s.odbior.nr}${s.odbior.sufiks || ''}/${s.odbior.nastepny}`}`;
 
 export async function rysuj(s) {
   const { u } = f, c = czesc(f.czesc);
   return naglowek(tytul(s), c.nazwa, true) + `<main class="tresc">
   <div class="grupa" id="g-miejsce">${miejsceHtml(s)}</div>
-  <div class="grupa"><label class="et" for="nazwa">Co jest nie tak</label><textarea class="pole" id="nazwa" rows="1" data-pole="nazwa" placeholder="np. rysa na szybie" enterkeyhint="done">${e(u.nazwa)}</textarea></div>
+  <div class="grupa"><span class="et">Co jest nie tak</span><div id="g-tytuly">${tytulyHtml()}</div></div>
+  <div class="grupa" style="padding-top:10px"><label class="et" for="nazwa">Tytuł do raportu, możesz zmienić</label><textarea class="pole" id="nazwa" rows="1" data-pole="nazwa" placeholder="np. rysa na szybie" enterkeyhint="done">${e(u.nazwa)}</textarea></div>
   <div class="grupa"><label class="et" for="miejsce">Gdzie dokładnie, jeśli trzeba</label><input class="pole" id="miejsce" data-pole="miejsce" autocomplete="off" placeholder="np. lewe skrzydło" enterkeyhint="done" value="${e(u.miejsce)}"></div>
   <div class="grupa" id="g-foto">${await zdjeciaHtml(s)}</div>
   <div class="para"><button class="btn o" data-act="aparat">${ikona('aparat')}Zdjęcie</button><button class="btn o" data-act="galeria">${ikona('galeria')}Z galerii</button></div>
@@ -130,7 +138,19 @@ function ustawGranice(s) {
 export async function pole(s, el) {
   const k = el.dataset.pole, v = el.value;
   el.classList.remove('zle');
-  if (k === 'punkt' || k === 'wariant') {
+  if (k === 'zPunktu') {
+    const p = punkt(v), lata = { zPunktu: v };
+    if (gotowyTytul(f.u.nazwa)) lata.nazwa = p?.n[0] || '';
+    if (!String(f.u.wynik ?? '').trim()) {
+      f.pomiar = Boolean(p?.g);
+      Object.assign(f.u, { punkt: p?.g ? v : '', wariant: p?.g ? domyslny(s, v) : null });
+      Object.assign(lata, { punkt: f.u.punkt, wariant: f.u.wariant }, ustawGranice(s));
+    }
+    Object.assign(f.u, lata);
+    document.getElementById('nazwa').value = f.u.nazwa || '';
+    wstaw('g-tytuly', tytulyHtml()); wstaw('g-pomiar', pomiarHtml(s));
+    await zapisz(s, lata);
+  } else if (k === 'punkt' || k === 'wariant') {
     const nowe = k === 'punkt' ? { punkt: v, wariant: domyslny(s, v) } : { wariant: v === '' ? null : Number(v) };
     Object.assign(f.u, nowe);
     await zapisz(s, { ...nowe, ...ustawGranice(s) });
@@ -138,6 +158,7 @@ export async function pole(s, el) {
   } else {
     const p = zapisz(s, { [k]: v });
     if (k === 'wynik') wstaw('ocena', ocenaHtml(liczba(v), s));
+    if (k === 'nazwa') for (const c of document.querySelectorAll('[data-act=tytul]')) c.setAttribute('aria-pressed', c.dataset.v === v.trim());
     await p;
   }
   await poZmianie(s);
@@ -187,12 +208,21 @@ async function zamknij(s, dalej) {
     el.classList.add('zle'); el.focus();
     return napis(`Tak samo nazywa się ${numer(s.odbior, blizniak)}. Dopisz, gdzie dokładnie.`);
   }
+  if (!u.id) { await zapisz(s, {}); await s.wczytaj(); } // tytuł wpisał się sam i nikt nic więcej nie dotknął
   if (!dalej) return s.wroc();
   napis(`Zapisane ${numer(s.odbior, u)}`);
-  return s.zamien({ e: 'usterka', czesc: f.czesc, wzor: { pokoj: u.pokoj, sztuka: u.sztuka } });
+  return s.zamien({ e: 'usterka', czesc: f.czesc, wzor: { pokoj: u.pokoj, sztuka: u.sztuka, zPunktu: u.zPunktu } });
 }
 
 export const akcje = {
+  async tytul(s, el) {
+    document.getElementById('nazwa').value = el.dataset.v;
+    document.getElementById('nazwa').classList.remove('zle');
+    f.u.nazwa = el.dataset.v;
+    wstaw('g-tytuly', tytulyHtml());
+    await zapisz(s, { nazwa: el.dataset.v });
+    await poZmianie(s);
+  },
   async pokoj(s, el) {
     f.u.pokoj = el.dataset.v;
     const c = czesc(f.czesc);

@@ -1,5 +1,5 @@
 // Odbiory, dane klienta i mieszkania, wejście, pomiary pokoi, rzut. Każde pole zapisuje się od razu.
-import { CZESCI, liczba, zapis, przelicz } from './checklist.js';
+import { CZESCI, liczba, zapis, przelicz, zUsterek } from './checklist.js';
 import { e, ikona, naglowek, napis, dodaje, schowaj, odmiana } from './util.js';
 import { WZOR, rozbierz } from './paste.js';
 import * as db from './db.js';
@@ -32,7 +32,7 @@ async function zaloz(s, tekst) {
   try { prowadzil = localStorage.getItem(PROWADZIL) || ''; } catch { /* wpisze się ręcznie */ }
   const nazwy = r.pokoje || ['Salon', 'Sypialnia', 'Kuchnia', 'Łazienka', 'Przedpokój'];
   const o = { id: db.noweId(), nr: Math.max(0, ...wszystkie.map((x) => x.nr)) + 1, sufiks: '', data: r.data, od: r.od, do: '', klient: r.klient, adres: r.adres, metraz: r.metraz, tynk: '', umowa: {},
-    pokoje: nazwy.map((nazwa) => ({ id: db.noweId(), nazwa, okna: 1 })), obecni: '', prowadzil, liczniki: {}, temp: {}, termo: {}, punkty: {}, pomiary: {}, notatka: r.reszta.join('\n'), nastepny: 1, liczbaZdjec: {}, stan: 'w trakcie' };
+    pokoje: nazwy.map((nazwa) => ({ id: db.noweId(), nazwa, okna: 1 })), obecni: 'klient, przedstawiciel dewelopera', prowadzil, liczniki: {}, temp: {}, termo: {}, punkty: {}, pomiary: {}, notatka: r.reszta.join('\n'), nastepny: 1, liczbaZdjec: {}, stan: 'w trakcie' };
   await db.dodajOdbior(o);
   await s.wczytaj(o.id);
   await s.naNowo([{ e: 'odbiory' }, { e: 'lista' }, { e: 'dane' }]);
@@ -68,16 +68,17 @@ export function dane(s) {
   return naglowek('Dane odbioru', `Odbiór ${o.nr}${o.sufiks}`, true) + `<main class="tresc">
   ${o.notatka ? `<div class="uwaga"><b>Tego nie rozpoznałem:</b><br>${e(o.notatka).replace(/\n/g, '<br>')}<br><button class="tekstowy" data-act="usun-notatke">Przepisane, usuń</button></div>` : ''}
   ${pole(s, 'klient.imie', 'Klient')}${pole(s, 'klient.telefon', 'Telefon', { type: 'tel' })}${pole(s, 'klient.mail', 'Mail', { type: 'email' })}
-  ${pole(s, 'adres', 'Adres i numer lokalu')}${obok(pole(s, 'metraz', 'Metraż z umowy, m²', { im: 'decimal' }), pole(s, 'data', 'Data odbioru', { type: 'date' }))}
+  ${pole(s, 'adres', 'Adres i numer lokalu')}${obok(pole(s, 'data', 'Data odbioru', { type: 'date' }), pole(s, 'od', 'Godzina', { type: 'time' }))}
+  ${pole(s, 'metraz', 'Metraż z umowy, m²', { im: 'decimal' })}
   <div class="grupa"><span class="et">Pokoje i liczba okien</span><div id="g-pokoje">${pokojeHtml(s)}</div></div>
   <div class="grupa"><span class="et">Tynk, od niego zależą granice</span>${chipy(s, 'tynk', [['gips', 'gipsowy'], ['cw', 'cementowo-wapienny'], ['', 'nie wiem']])}</div>
   <div class="grupa"><span class="et">Granice z umowy. Liczą się, gdy są ostrzejsze niż na liście.</span><div id="g-umowa">${umowaHtml(s)}</div></div>
-  ${pole(s, 'prowadzil', 'Odbiór prowadzi')}
+  ${pole(s, 'obecni', 'Obecni')}${pole(s, 'prowadzil', 'Odbiór prowadzi')}
   <div class="grupa"><button class="tekstowy" data-act="usun-odbior">Usuń odbiór</button></div></main>
   <footer class="dolne"><button class="btn z" data-act="wroc">Gotowe</button></footer>`;
 }
 
-/* ---------- wejście ---------- */
+/* ---------- termowizja ---------- */
 
 async function kafelki(s, rodzaj) {
   const zd = s.zdjecia.filter((z) => z.rodzaj === rodzaj);
@@ -89,22 +90,16 @@ const blokZdjec = async (s, rodzaj, tytul) => `<div class="grupa"><span class="e
 function termoHtml(s) {
   const t = s.odbior.termo || {}, a = liczba(s.odbior.temp?.wew), b = temperatura(s.odbior.temp?.zew);
   const roznica = a !== null && b !== null && a - b < 10 ? `<p class="uwaga">Różnica to ${zapis(Math.round((a - b) * 10) / 10)}°C, a oferta mówi o co najmniej 10°C.</p>` : '';
-  return `${chipy(s, 'termo.stan', [['tak', 'zrobiona'], ['nie', 'nie zrobiona']])}${t.stan === 'nie' ? pole(s, 'termo.powod', 'Dlaczego, dokończ: „Badania nie wykonano, bo”', { ph: 'różnica temperatur była za mała' }) : ''}
-  ${t.stan === 'tak' ? `${roznica}${pole(s, 'termo.opis', 'Co widać, z numerami zdjęć', { rows: 3 })}<button class="tekstowy" data-act="termo-czysto">Wpisz „Nie zapisano wyraźnych różnic”</button>` : ''}`;
+  return `${chipy(s, 'termo.stan', [['tak', 'zrobiona'], ['nie', 'nie zrobiona']])}
+  ${t.stan === 'tak' ? `${obok(pole(s, 'temp.wew', 'W środku, °C', { im: 'decimal' }), pole(s, 'temp.zew', 'Na dworze, °C', { ph: 'np. -3' }))}${roznica}${pole(s, 'termo.opis', 'Co widać w kamerze', { rows: 3, ph: 'np. T1: chłodniejszy narożnik przy oknie' })}<button class="tekstowy" data-act="termo-czysto">Wpisz „Nie zapisano wyraźnych różnic”</button>` : ''}`;
 }
 /** Na dworze bywa minus. */
 export const temperatura = (t) => { const s = String(t ?? '').trim().replace('−', '-'), n = liczba(s.replace(/^[-+]/, '')); return n === null ? null : s[0] === '-' ? -n : n; };
 
-export async function wejscie(s) {
-  return naglowek('Wejście', `Odbiór ${s.odbior.nr}${s.odbior.sufiks}`, true) + `<main class="tresc">
-  ${obok(pole(s, 'od', 'Od', { type: 'time' }), pole(s, 'do', 'Do', { type: 'time' }))}
-  ${pole(s, 'obecni', 'Obecni', { ph: 'np. klient, przedstawiciel dewelopera' })}
-  ${obok(pole(s, 'temp.wew', 'W środku, °C', { im: 'decimal' }), pole(s, 'temp.zew', 'Na dworze, °C', { ph: 'np. -3' }))}
-  <div class="grupa"><span class="et">Termowizja, zanim otworzysz okna</span><div id="g-termo">${termoHtml(s)}</div></div>
-  <div id="b-termo"${s.odbior.termo?.stan === 'tak' ? '' : ' hidden'}>${await blokZdjec(s, 'termowizja', 'Zdjęcia z kamery')}</div>
-  ${pole(s, 'liczniki.prad', 'Prąd: numer i stan')}${pole(s, 'liczniki.woda', 'Woda: numer i stan')}${pole(s, 'liczniki.cieplo', 'Ciepło: numer i stan')}
-  ${await blokZdjec(s, 'licznik', 'Zdjęcia liczników, zostają w paczce')}
-  ${await blokZdjec(s, 'ogolne', 'Zdjęcie ogólne każdego pokoju, zostają w paczce')}</main>${wejscia}
+export async function termowizja(s) {
+  return naglowek('Termowizja', 'Zanim otworzysz okna', true) + `<main class="tresc">
+  <div class="grupa" id="g-termo">${termoHtml(s)}</div>
+  <div id="b-termo"${s.odbior.termo?.stan === 'tak' ? '' : ' hidden'}>${await blokZdjec(s, 'termowizja', 'Zdjęcia z kamery')}</div></main>${wejscia}
   <footer class="dolne"><button class="btn z" data-act="wroc">Gotowe</button></footer>`;
 }
 const wejscia = '<input type="file" id="plik-aparat" accept="image/*" capture="environment" hidden><input type="file" id="plik-galeria" accept="image/*" multiple hidden>';
@@ -113,14 +108,14 @@ const wejscia = '<input type="file" id="plik-aparat" accept="image/*" capture="e
 
 const KOLUMNY = [['scianyRownosc', 'Ściany, równość', 'mm / 2 m'], ['scianyPion', 'Ściany, pion', 'mm / 1 m'], ['katy', 'Kąty', 'mm / 1 m'],
   ['sufit', 'Sufit, poziom', 'mm / 1 m'], ['podlogaRownosc', 'Podłoga, równość', 'mm / 2 m'], ['podlogaPoziom', 'Podłoga, poziom', 'mm / pokój']];
-export const zmierzone = (o) => o.pokoje.filter((p) => KOLUMNY.some(([k]) => String(o.pomiary?.[p.id]?.[k] ?? '').trim())).length;
+export const zmierzone = (o, usterki) => o.pokoje.filter((p) => KOLUMNY.some(([k]) => String(o.pomiary?.[p.id]?.[k] ?? '').trim() || zUsterek(usterki, p.id, k) !== null)).length;
 
 export function pomiary(s, t) {
   const { odbior: o } = s, p = o.pokoje.find((x) => x.id === t.pokoj) || o.pokoje[0];
-  return naglowek('Pomiary w pokojach', 'Największy wynik w pokoju', true) + `<main class="tresc">
+  return naglowek('Pomiary w pokojach', 'Wypełniają się same z usterek', true) + `<main class="tresc">
   <div class="grupa chipy">${o.pokoje.map((x) => `<button class="chip" data-act="pokoj-pomiar" data-id="${x.id}" aria-pressed="${x === p}">${e(x.nazwa)}</button>`).join('')}</div>
-  ${p ? KOLUMNY.map(([k, n, j]) => `<div class="miar"><label for="m-${k}">${n}</label><input class="pole" id="m-${k}" data-odb="pomiary.${p.id}.${k}" data-liczba inputmode="decimal" autocomplete="off" value="${e(o.pomiary?.[p.id]?.[k])}"><span>${j}</span></div>`).join('') : '<p class="pusto">Najpierw dodaj pokój w danych odbioru.</p>'}
-  <p class="uwaga">Puste pole trafi do raportu jako „nie mierzono”.</p></main>
+  ${p ? KOLUMNY.map(([k, n, j]) => { const sam = zUsterek(s.usterki, p.id, k); return `<div class="miar"><label for="m-${k}">${n}</label><input class="pole${sam === null ? '' : ' sam'}" id="m-${k}" placeholder="${sam === null ? '' : zapis(sam)}" data-odb="pomiary.${p.id}.${k}" data-liczba inputmode="decimal" autocomplete="off" value="${e(o.pomiary?.[p.id]?.[k])}"><span>${j}</span></div>`; }).join('') : '<p class="pusto">Najpierw dodaj pokój w danych odbioru.</p>'}
+  <p class="uwaga">Nic tu nie musisz wpisywać. Możesz dopisać wynik, który mieści się w granicy. W raporcie zostaje większy z dwóch.</p></main>
   <footer class="dolne"><button class="btn z" data-act="wroc">Gotowe</button></footer>`;
 }
 
@@ -199,6 +194,7 @@ export const akcje = {
   async 'kopiuj-wzor'() { try { await navigator.clipboard.writeText(WZOR); napis('Wzór skopiowany'); } catch { document.getElementById('wklejka').value = WZOR; napis('Nie dało się skopiować, wzór jest w polu.'); } },
   dane: (s) => s.idz({ e: 'dane' }),
   pomiary: (s) => s.idz({ e: 'pomiary' }),
+  termowizja: (s) => s.idz({ e: 'termowizja' }),
   rzut: (s) => s.idz({ e: 'rzut' }),
   'usun-notatke': async (s) => { await zmien(s, { notatka: '' }); await s.odswiez(); },
   async 'odb-chip'(s, el) {

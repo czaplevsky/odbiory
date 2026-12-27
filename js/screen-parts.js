@@ -10,21 +10,25 @@ export function stanPunktu(s, p) {
   if (s.usterki.some((u) => u.zPunktu === p.id || u.punkt === p.id)) return 'usterka';
   return s.odbior.punkty?.[p.id]?.s || (wPokojach(s.odbior, p.id) ? 'pomiar' : '');
 }
-const wejscieGotowe = (o) => Boolean(o.od && o.obecni && o.temp?.wew && o.termo?.stan);
-const czescGotowa = (s, c) => (c.id === 'wejscie' ? wejscieGotowe(s.odbior) : c.punkty.every((p) => stanPunktu(s, p)));
+const ilePustych = (s, c) => c.punkty.filter((p) => !stanPunktu(s, p)).length;
+/** „gotowe”, „puste” albo żółte „zostały 3”: od razu widać, gdzie coś zaczęto i nie skończono. */
+function stanCzesci(s, c) {
+  const n = ilePustych(s, c);
+  if (!n) return 'gotowe';
+  if (n === c.punkty.length) return 'puste';
+  return `<i class="stan zostalo" style="font-style:normal">${odmiana(n, 'został', 'zostały', 'zostało').replace(/^(\d+) (.*)$/, '$2 $1')}</i>`;
+}
 
 const wiersz = (act, nazwa, stan, ile = 0, id = '') => `<li><button data-act="${act}"${id ? ` data-id="${id}"` : ''}><span>${nazwa}</span>${stan ? `<span class="stan">${stan}</span>` : ''}${ile ? `<span class="ile" aria-label="${odmiana(ile, 'usterka', 'usterki', 'usterek')}">${ile}</span>` : ''}</button></li>`;
 
 export function lista(s) {
-  const { odbior: o, usterki } = s, zm = zmierzone(o);
+  const { odbior: o, usterki } = s, zm = zmierzone(o, usterki);
   return naglowek(`Odbiór ${o.nr}${o.sufiks || ''}`, o.adres || 'Bez adresu', true) + `<main class="tresc"><ul class="czesci">
   ${wiersz('dane', 'Dane odbioru', o.klient?.imie && o.adres ? '' : 'do uzupełnienia')}
-  ${CZESCI.map((c) => {
-    const zrobione = c.punkty.filter((p) => stanPunktu(s, p)).length;
-    return wiersz('czesc', c.nazwa, czescGotowa(s, c) ? 'gotowe' : zrobione ? `${zrobione} z ${c.punkty.length}` : '', usterki.filter((u) => u.czesc === c.id).length, c.id);
-  }).join('')}
+  ${wiersz('termowizja', 'Termowizja', { tak: 'zrobiona', nie: 'nie zrobiona' }[o.termo?.stan] || 'puste')}
+  ${CZESCI.map((c) => wiersz('czesc', c.nazwa, stanCzesci(s, c), usterki.filter((u) => u.czesc === c.id).length, c.id)).join('')}
   ${wiersz('pomiary', 'Pomiary w pokojach', zm ? `${zm} z ${o.pokoje.length}` : '')}
-  ${wiersz('rzut', 'Rzut', s.zdjecia.some((z) => z.rodzaj === 'rzut') ? 'dodany' : '')}</ul></main>
+  ${wiersz('rzut', 'Rzut', s.zdjecia.some((z) => z.rodzaj === 'rzut') ? 'dodany' : 'puste')}</ul></main>
   <footer class="dolne"><button class="btn z" data-act="sprawdz">Sprawdź i wyślij</button></footer>`;
 }
 
@@ -44,14 +48,18 @@ function punktHtml(s, p) {
   const st = stanPunktu(s, p), zapisane = s.odbior.punkty?.[p.id];
   const gr = granice(s.odbior, p.id), us = s.usterki.filter((u) => u.zPunktu === p.id || u.punkt === p.id);
   const b = (act, t, on) => `<button class="chip" data-act="${act}" data-id="${p.id}" aria-pressed="${on}">${t}</button>`;
-  return `<li class="punkt" id="p-${p.id}"><b>${e(p.t)}</b>${gr.map((g) => `<small>${e(g.tekst)}${g.zrodlo === 'umowa' ? ' (umowa)' : ''}</small>`).join('')}${p.h ? `<small>${e(p.h)}</small>` : ''}${wPokojach(s.odbior, p.id) ? `<small>Zmierzone w pokojach: ${wPokojach(s.odbior, p.id)} z ${s.odbior.pokoje.length}</small>` : ''}
-  <div class="chipy">${b('punkt-ok', 'OK', st === 'ok')}${b('punkt-usterka', us.length ? `Usterka ${us.map((u) => numer(s.odbior, u)).join(', ')}` : 'Usterka', st === 'usterka')}${b('punkt-nie', 'Nie sprawdzono', st === 'nie')}</div>
-  ${st === 'nie' ? `<input class="pole ${zapisane.powod?.trim() ? '' : 'zle'}" data-powod="${p.id}" aria-label="Powód" autocomplete="off" placeholder="Dlaczego, np. brak prądu w lokalu" value="${e(zapisane.powod)}">` : ''}</li>`;
+  return `<li class="punkt${st ? '' : ' pusty'}" id="p-${p.id}"><b>${e(p.t)}</b>${gr.map((g) => `<small>${e(g.tekst)}${g.zrodlo === 'umowa' ? ' (umowa)' : ''}</small>`).join('')}${p.h ? `<small>${e(p.h)}</small>` : ''}${wPokojach(s.odbior, p.id) ? `<small>Zmierzone w pokojach: ${wPokojach(s.odbior, p.id)} z ${s.odbior.pokoje.length}</small>` : ''}
+  <div class="chipy">${b('punkt-ok', 'OK', st === 'ok')}${b('punkt-usterka', us.length ? `Usterka ${us.map((u) => numer(s.odbior, u)).join(', ')}` : 'Usterka', st === 'usterka')}${b('punkt-nie', st === 'usterka' ? 'Reszty nie sprawdzono' : 'Nie sprawdzono', zapisane?.s === 'nie')}</div>
+  ${zapisane?.s === 'nie' ? `<input class="pole ${zapisane.powod?.trim() ? '' : 'zle'}" data-powod="${p.id}" aria-label="Powód" autocomplete="off" placeholder="Dlaczego, np. brak prądu w lokalu" value="${e(zapisane.powod)}">` : ''}</li>`;
 }
 
+const podtytul = (s, c) => {
+  const n = ilePustych(s, c), us = s.usterki.filter((u) => u.czesc === c.id).length;
+  return `${n ? `Puste: ${n} z ${c.punkty.length}` : 'Wszystko sprawdzone'}, ${us ? odmiana(us, 'usterka', 'usterki', 'usterek') : 'bez usterek'}`;
+};
 export function jednaCzesc(s, { id }) {
   const c = czesc(id), us = s.usterki.filter((u) => u.czesc === id);
-  return naglowek(c.nazwa, `Odbiór ${s.odbior.nr}, ${us.length ? odmiana(us.length, 'usterka', 'usterki', 'usterek') : 'bez usterek'}`, true)
+  return naglowek(c.nazwa, podtytul(s, c), true)
     + `<main class="tresc">${us.length ? `<ul class="wpisy">${us.map((u) => wpis(s, u)).join('')}</ul>` : ''}
     <h2 class="licz">Do sprawdzenia</h2><ul class="wpisy punkty">${c.punkty.map((p) => punktHtml(s, p)).join('')}</ul></main>
   <footer class="dolne"><button class="btn y" data-act="nowa" data-czesc="${id}">Dodaj usterkę</button></footer>`;
@@ -63,14 +71,14 @@ export const zapomnijPaczke = () => { gotowa = null; };
 export function sprawdz(s) {
   if (przyZmianie !== db.zmian) gotowa = null; // coś się zmieniło po przygotowaniu
   const { odbior: o, usterki } = s, doP = usterki.filter((u) => u.protokol).length;
-  const pkt = CZESCI.flatMap((c) => c.punkty), puste = pkt.filter((p) => !stanPunktu(s, p)).length;
-  const bezPowodu = pkt.filter((p) => stanPunktu(s, p) === 'nie' && !o.punkty[p.id].powod?.trim()).length;
-  const braki = [[!o.klient?.imie?.trim(), 'klienta'], [!o.adres?.trim(), 'adresu'], [!o.data, 'daty'], [!o.od || !o.do, 'godzin'], [!String(o.metraz || '').trim(), 'metrażu'], [!o.obecni?.trim(), 'obecnych'], [!o.prowadzil?.trim(), 'prowadzącego'],
-    [!o.temp?.wew?.trim() || !o.temp?.zew?.trim(), 'temperatur'], [!Object.values(o.liczniki || {}).some((x) => x?.trim()), 'liczników'], [!o.termo?.stan, 'termowizji']].filter(([b]) => b).map(([, t]) => t);
+  const pkt = CZESCI.flatMap((c) => c.punkty), puste = pkt.filter((p) => !stanPunktu(s, p)).length, niepelne = CZESCI.filter((c) => ilePustych(s, c));
+  const bezPowodu = pkt.filter((p) => o.punkty?.[p.id]?.s === 'nie' && !o.punkty[p.id].powod?.trim()).length;
+  const braki = [[!o.klient?.imie?.trim(), 'klienta'], [!o.adres?.trim(), 'adresu'], [!o.data, 'daty'], [!String(o.metraz || '').trim(), 'metrażu'], [!o.obecni?.trim(), 'obecnych'], [!o.prowadzil?.trim(), 'prowadzącego'],
+    [o.termo?.stan === 'tak' && (!o.temp?.wew?.trim() || !o.temp?.zew?.trim()), 'temperatur do termowizji'], [!o.termo?.stan, 'termowizji']].filter(([b]) => b).map(([, t]) => t);
   const bezNazwy = usterki.some((u) => !u.nazwa?.trim());
   return naglowek('Sprawdź i wyślij', `Odbiór ${o.nr}${o.sufiks || ''}, do protokołu: ${doP} z ${usterki.length}`, true)
     + `<main class="tresc">${usterki.length ? `<ul class="wpisy">${usterki.map((u) => wpis(s, u, true)).join('')}</ul><p class="uwaga">Gwiazdka daje usterkę na początek raportu. Możesz dać najwyżej trzy.</p>` : '<p class="pusto">Nie ma żadnych usterek.</p>'}
-    ${puste ? `<p class="uwaga"><b>${odmiana(puste, 'punkt', 'punkty', 'punktów')} z listy bez wyniku.</b> Raport napisze o tym wprost.</p>` : ''}
+    ${puste ? `<p class="uwaga"><b>${odmiana(puste, 'punkt', 'punkty', 'punktów')} z listy bez wyniku.</b> Dotknij, żeby uzupełnić. Co zostanie puste, raport poda jako niesprawdzone.</p><ul class="czesci">${niepelne.map((c) => wiersz('czesc', c.nazwa, stanCzesci(s, c), 0, c.id)).join('')}</ul>` : ''}
     ${bezPowodu ? `<p class="uwaga"><b>${odmiana(bezPowodu, 'punkt', 'punkty', 'punktów')} „nie sprawdzono” bez powodu.</b></p>` : ''}
     ${braki.length ? `<p class="uwaga"><b>Brakuje:</b> ${braki.join(', ')}. W raporcie będzie „nie zapisano”.</p>` : ''}</main>
   <footer class="dolne"><button class="btn ${gotowa ? 'y' : 'o'}" id="paczka" data-act="${gotowa ? 'oddaj-paczke' : 'paczka'}"${bezNazwy ? ' data-brak="1"' : ''}>${gotowa ? `Zapisz plik, ${zapis(Math.max(0.1, gotowa.size / 1e6).toFixed(1))} MB` : 'Zapisz paczkę'}</button><button class="btn z" data-act="wyslij"${bezNazwy ? ' data-brak="1"' : ''}>Wyślij (atrapa)</button></footer>`;
@@ -85,14 +93,15 @@ export async function zapiszPowod(s, el) {
 const BRAK = 'Jedna z usterek nie ma nazwy. Dopisz ją najpierw.';
 const punktAkcja = (stan) => async (s, el) => {
   const p = czesc(s.trasa().id).punkty.find((x) => x.id === el.dataset.id);
-  if (stanPunktu(s, p) === 'usterka') return napis('Ten punkt ma usterkę. Najpierw ją usuń.');
+  if (stan === 'ok' && stanPunktu(s, p) === 'usterka') return napis('Ten punkt ma usterkę. Najpierw ją usuń.');
   Object.assign(s.odbior, await db.zmienOdbior(s.odbior.id, (o) => { o.punkty[p.id]?.s === stan ? delete o.punkty[p.id] : o.punkty[p.id] = stan === 'nie' ? { s: 'nie', powod: '' } : { s: 'ok' }; }));
   document.getElementById(`p-${p.id}`).outerHTML = punktHtml(s, p);
-  if (stanPunktu(s, p) === 'nie') document.querySelector(`[data-powod="${p.id}"]`).focus();
+  document.querySelector('.gora p').textContent = podtytul(s, czesc(s.trasa().id));
+  if (s.odbior.punkty[p.id]?.s === 'nie') document.querySelector(`[data-powod="${p.id}"]`).focus();
 };
 
 export const akcje = {
-  czesc: (s, el) => s.idz(el.dataset.id === 'wejscie' ? { e: 'wejscie' } : { e: 'czesc', id: el.dataset.id }),
+  czesc: (s, el) => s.idz({ e: 'czesc', id: el.dataset.id }),
   'punkt-ok': punktAkcja('ok'),
   'punkt-nie': punktAkcja('nie'),
   'punkt-usterka': (s, el) => s.idz({ e: 'usterka', czesc: s.trasa().id, wzor: { zPunktu: el.dataset.id } }),

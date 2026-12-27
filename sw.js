@@ -1,6 +1,6 @@
 // Praca bez internetu. Adres jest wspólny z innymi aplikacjami Tomka: ruszamy tylko pamięć z własnym przedrostkiem.
 const PRZEDROSTEK = 'okiemczapli-';
-const WERSJA = `${PRZEDROSTEK}v1`;
+const WERSJA = `${PRZEDROSTEK}v2`;
 const PLIKI = ['./', './index.html', './manifest.webmanifest', './css/app.css', './icons/bird.svg', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
   ...['Regular', 'SemiBold', 'Bold'].map((x) => `./fonts/ZillaSlab-${x}.ttf`),
   ...['app', 'checklist', 'db', 'package', 'paste', 'photos', 'screen-defect', 'screen-inspection', 'screen-parts', 'util'].map((x) => `./js/${x}.js`)];
